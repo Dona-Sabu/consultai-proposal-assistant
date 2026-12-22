@@ -224,3 +224,6 @@ __marimo__/
 
 # Local search index (rebuilt from data/ by consultai.search)
 .chroma/
+
+# Saved proposal drafts (generated output)
+drafts/

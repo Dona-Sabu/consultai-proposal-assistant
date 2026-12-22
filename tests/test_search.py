@@ -51,3 +51,9 @@ def test_industry_filter(db):
 def test_one_result_per_document(db):
     ids = [r["doc_id"] for r in search("cloud migration", k=5, db_dir=db)]
     assert len(ids) == len(set(ids))
+
+
+def test_builds_index_by_itself_when_empty(tmp_path):
+    # A brand-new folder has no index; search must build it instead of returning nothing.
+    ids = [r["doc_id"] for r in search("move bank reports to the cloud", k=3, db_dir=tmp_path)]
+    assert ids and ids[0] == "cs-001"

@@ -47,6 +47,9 @@ def search(
     per document. Deprecated services are hidden unless asked for.
     """
     col = _collection(db_dir)
+    if col.count() == 0:  # fresh clone: no index yet, so build it once
+        build_index(db_dir)
+        col = _collection(db_dir)
     where: dict | None = None
     clauses = []
     if industry:
