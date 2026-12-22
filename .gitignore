@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local search index (rebuilt from data/ by consultai.search)
+.chroma/
