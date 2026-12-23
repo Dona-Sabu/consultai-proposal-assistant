@@ -19,6 +19,7 @@ RUN pip install --no-deps .
 COPY data ./data
 COPY eval ./eval
 COPY ui ./ui
+COPY .streamlit ./.streamlit
 
 # Run as an unprivileged user. The drafts folder is created here, owned by that user,
 # so a mounted volume inherits the right owner.

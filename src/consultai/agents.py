@@ -34,6 +34,23 @@ Reply with JSON only: {"issues": [str]}. List a requirement that the draft does 
 that looks unsupported. Return {"issues": []} if the draft is fine."""
 
 
+# The deterministic checks, in the order they are shown in the interface. Keys label the results of review_draft().
+RULES = (
+    ("cites_a_source", "Cites at least one past project (the rate card alone does not count)"),
+    ("sources_are_real", "Every cited source appears in the search results"),
+    ("no_deprecated", "A deprecated service is never offered"),
+    ("failed_as_lesson", "A failed or stopped project is used only as a lesson or risk"),
+    ("says_no_match", 'States "No similar past project found" when nothing matched'),
+    ("rate_validity", "Rates from an expired or not-yet-valid rate card are marked indicative"),
+)
+REVIEW_RULES = tuple(label for _, label in RULES)
+
+
+def should_revise(issues: list[str] | None, drafts: int) -> bool:
+    """True when the Reviewer found issues and the Writer may still rewrite the draft."""
+    return bool(issues) and drafts <= MAX_REVISIONS
+
+
 class State(TypedDict, total=False):
     request: str
     vague: bool
@@ -44,6 +61,8 @@ class State(TypedDict, total=False):
     rates: dict
     draft: str
     issues: list[str]
+    rule_issues: dict[str, list[str]]
+    model_issues: list[str]
     drafts: int
     approved: bool
     saved_file: str
@@ -89,31 +108,38 @@ def rate_card_issue(draft: str, rate_card: dict | None) -> str | None:
             "State that the rates are out of date or not yet valid, and indicative only.")
 
 
-def check_draft(draft: str, matches: list[dict], rate_card: dict | None = None) -> list[str]:
-    """Deterministic rule checks that do not depend on model output quality."""
-    issues: list[str] = []
+def review_draft(draft: str, matches: list[dict], rate_card: dict | None = None) -> dict[str, list[str]]:
+    """Run every deterministic rule. Returns {rule key: issues}; a rule that passed has an empty list."""
+    result: dict[str, list[str]] = {key: [] for key, _ in RULES}
     if (rate_issue := rate_card_issue(draft, rate_card)):
-        issues.append(rate_issue)
+        result["rate_validity"].append(rate_issue)
     by_id = {m["doc_id"]: m for m in matches}
     cited = cited_ids(draft)
+    past = cited - {RATE_CARD_ID}  # the rate card is a price list, not a past project
     if not matches:
         if "no similar" not in draft.lower():
-            issues.append("No past project matched, but the draft does not say 'No similar past project found'.")
-        if cited:
-            issues.append(f"Draft cites {sorted(set(cited))} although no past project matched.")
-        return issues
-    if not cited:
-        issues.append("The draft cites no sources. Cite past projects as [id].")
-    for doc_id in sorted(set(cited)):
+            result["says_no_match"].append("No past project matched, but the draft does not say 'No similar past project found'.")
+        if past:
+            result["sources_are_real"].append(f"Draft cites {sorted(past)} although no past project matched.")
+        return result
+    if not past:
+        result["cites_a_source"].append("The draft cites no sources. Cite past projects as [id].")
+    for doc_id in sorted(cited):
         if doc_id not in by_id and doc_id != RATE_CARD_ID:
-            issues.append(f"[{doc_id}] was not in the search results. Do not invent sources.")
+            result["sources_are_real"].append(f"[{doc_id}] was not in the search results. Do not invent sources.")
     for doc_id, m in by_id.items():
         if m["status"] == "deprecated" and doc_id in cited:
-            issues.append(f"[{doc_id}] is a deprecated service and must not be proposed.")
+            result["no_deprecated"].append(f"[{doc_id}] is a deprecated service and must not be proposed.")
         if m["outcome"] == "failed" or m["status"] == "stopped":
             if any(not LESSON_WORDS.search(line) for line in body_lines_citing(draft, doc_id)):
-                issues.append(f"[{doc_id}] is a failed project but is cited without saying so. Use it as a lesson or risk.")
-    return issues
+                result["failed_as_lesson"].append(
+                    f"[{doc_id}] is a failed project but is cited without saying so. Use it as a lesson or risk.")
+    return result
+
+
+def check_draft(draft: str, matches: list[dict], rate_card: dict | None = None) -> list[str]:
+    """All issues from the deterministic rules as one list, in rule order."""
+    return [issue for issues in review_draft(draft, matches, rate_card).values() for issue in issues]
 
 
 def _projects_for_prompt(matches: list[dict]) -> str:
@@ -150,14 +176,15 @@ def build_graph(llm: LLM, tools=call_tool):
         return {"draft": draft, "drafts": state["drafts"] + 1}
 
     async def reviewer(state: State) -> State:
-        issues = check_draft(state["draft"], state["matches"], state.get("rates"))
+        rule_issues = review_draft(state["draft"], state["matches"], state.get("rates"))
         prompt = "REQUIREMENTS:\n- " + "\n- ".join(state["requirements"]) + f"\n\nDRAFT:\n{state['draft']}"
         reply = await llm.complete(REVIEWER, prompt)  # a failing model call must surface, not be swallowed
         try:
-            issues += as_list(extract_json(reply).get("issues"))
+            model_issues = as_list(extract_json(reply).get("issues"))
         except ValueError:
-            pass  # reply without JSON (for example "Looks good!"): the rule checks above still apply
-        return {"issues": issues}
+            model_issues = []  # reply without JSON (for example "Looks good!"): the rule checks above still apply
+        issues = [issue for found in rule_issues.values() for issue in found] + model_issues
+        return {"issues": issues, "rule_issues": rule_issues, "model_issues": model_issues}
 
     async def finish(state: State) -> State:
         draft, approved = state["draft"], not state["issues"]
@@ -172,7 +199,7 @@ def build_graph(llm: LLM, tools=call_tool):
 
     def after_review(state: State) -> str:
         # drafts counts the Writer's attempts: 1 = first draft. Allow MAX_REVISIONS rewrites.
-        return "revise" if state["issues"] and state["drafts"] <= MAX_REVISIONS else "finish"
+        return "revise" if should_revise(state["issues"], state["drafts"]) else "finish"
 
     g = StateGraph(State)
     for name, fn in [("analyst", analyst), ("research", research), ("writer", writer),
