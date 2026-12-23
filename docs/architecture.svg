@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">ConsultAI: how a client request becomes a cited proposal draft</title>
+  <desc id="d">A client request goes through five steps: Analyst, Research, Writer, Reviewer and Save. The Analyst, Writer and Reviewer ask a language model. Research and Save use tools from an MCP server. Research searches 15 synthetic documents. The Reviewer can send the draft back to the Writer once.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2B3440"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="1000" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="60" y="48" font-size="28" font-weight="700" fill="#1B2430">ConsultAI: how a client request becomes a cited proposal draft</text>
+  <text x="60" y="76" font-size="16" fill="#4A5563">A small team of AI steps, a toolbox of tools, and a library of made-up past projects.</text>
+
+  <!-- Input -->
+  <rect x="60" y="105" width="700" height="85" rx="10" fill="#FFF4D6" stroke="#B7791F" stroke-width="2"/>
+  <text x="80" y="134" font-size="18" font-weight="700" fill="#1B2430">A consultant enters a client request</text>
+  <text x="80" y="158" font-size="14" font-style="italic" fill="#1B2430">e.g. “We want to move our bank’s monthly reports to the cloud.”</text>
+  <text x="80" y="179" font-size="13" fill="#4A5563">Entry points: the Streamlit screen, or the REST API (POST /draft)</text>
+
+  <!-- Output -->
+  <rect x="1000" y="105" width="340" height="85" rx="10" fill="#DDF2E3" stroke="#2E7D4F" stroke-width="2"/>
+  <text x="1020" y="134" font-size="18" font-weight="700" fill="#1B2430">Result</text>
+  <text x="1020" y="158" font-size="14" fill="#1B2430">Proposal draft with source tags like [cs-001],</text>
+  <text x="1020" y="178" font-size="14" fill="#1B2430">and a verdict: Approved or Needs review</text>
+
+  <!-- Pipeline container -->
+  <rect x="40" y="225" width="1320" height="305" rx="14" fill="#FAFBFC" stroke="#C5CCD6" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="300" y="256" font-size="16" font-weight="700" fill="#2B3440">LangGraph pipeline: the order of the steps is fixed by the code</text>
+
+  <!-- Step 1 Analyst (model) -->
+  <rect x="60" y="285" width="200" height="130" rx="10" fill="#DCE9FB" stroke="#2B5FAE" stroke-width="2"/>
+  <text x="76" y="311" font-size="18" font-weight="700" fill="#1B2430">1  Analyst</text>
+  <text x="76" y="330" font-size="12" font-style="italic" fill="#2B5FAE">asks the language model</text>
+  <text x="76" y="358" font-size="14" fill="#1B2430">Reads the request.</text>
+  <text x="76" y="378" font-size="14" fill="#1B2430">Lists what the client</text>
+  <text x="76" y="398" font-size="14" fill="#1B2430">needs, in plain points.</text>
+
+  <!-- Step 2 Research (code) -->
+  <rect x="330" y="285" width="200" height="130" rx="10" fill="#ECEFF3" stroke="#5B6573" stroke-width="2"/>
+  <text x="346" y="311" font-size="18" font-weight="700" fill="#1B2430">2  Research</text>
+  <text x="346" y="330" font-size="12" font-style="italic" fill="#4A5563">plain code, no model</text>
+  <text x="346" y="358" font-size="14" fill="#1B2430">Searches past projects</text>
+  <text x="346" y="378" font-size="14" fill="#1B2430">by meaning and gets</text>
+  <text x="346" y="398" font-size="14" fill="#1B2430">the rate card.</text>
+
+  <!-- Step 3 Writer (model) -->
+  <rect x="600" y="285" width="200" height="130" rx="10" fill="#DCE9FB" stroke="#2B5FAE" stroke-width="2"/>
+  <text x="616" y="311" font-size="18" font-weight="700" fill="#1B2430">3  Writer</text>
+  <text x="616" y="330" font-size="12" font-style="italic" fill="#2B5FAE">asks the language model</text>
+  <text x="616" y="358" font-size="14" fill="#1B2430">Drafts the proposal.</text>
+  <text x="616" y="378" font-size="14" fill="#1B2430">Every past project it</text>
+  <text x="616" y="398" font-size="14" fill="#1B2430">mentions gets a source tag.</text>
+
+  <!-- Step 4 Reviewer (model + code) -->
+  <rect x="870" y="285" width="200" height="130" rx="10" fill="#DCE9FB" stroke="#2B5FAE" stroke-width="2"/>
+  <text x="886" y="311" font-size="18" font-weight="700" fill="#1B2430">4  Reviewer</text>
+  <text x="886" y="330" font-size="12" font-style="italic" fill="#2B5FAE">language model + code rules</text>
+  <text x="886" y="358" font-size="14" fill="#1B2430">Checks the draft against</text>
+  <text x="886" y="378" font-size="14" fill="#1B2430">the client’s needs and</text>
+  <text x="886" y="398" font-size="14" fill="#1B2430">the rules listed below.</text>
+
+  <!-- Step 5 Save (code) -->
+  <rect x="1140" y="285" width="200" height="130" rx="10" fill="#ECEFF3" stroke="#5B6573" stroke-width="2"/>
+  <text x="1156" y="311" font-size="18" font-weight="700" fill="#1B2430">5  Save</text>
+  <text x="1156" y="330" font-size="12" font-style="italic" fill="#4A5563">plain code, no model</text>
+  <text x="1156" y="358" font-size="14" fill="#1B2430">Saves the draft and</text>
+  <text x="1156" y="378" font-size="14" fill="#1B2430">shows it with its sources</text>
+  <text x="1156" y="398" font-size="14" fill="#1B2430">and the verdict.</text>
+
+  <!-- Arrows between steps -->
+  <g stroke="#2B3440" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+    <line x1="260" y1="350" x2="328" y2="350"/>
+    <line x1="530" y1="350" x2="598" y2="350"/>
+    <line x1="800" y1="350" x2="868" y2="350"/>
+    <line x1="1070" y1="350" x2="1138" y2="350"/>
+    <!-- input to analyst -->
+    <line x1="160" y1="190" x2="160" y2="283"/>
+    <!-- save to result -->
+    <line x1="1240" y1="283" x2="1240" y2="192"/>
+    <!-- vague branch -->
+    <line x1="160" y1="415" x2="160" y2="443"/>
+    <!-- one rewrite loop -->
+    <path d="M970,415 V455 H700 V417"/>
+  </g>
+
+  <!-- Vague branch box -->
+  <rect x="60" y="445" width="200" height="62" rx="10" fill="#FFF4D6" stroke="#B7791F" stroke-width="2"/>
+  <text x="76" y="470" font-size="14" font-weight="700" fill="#1B2430">If the request is vague:</text>
+  <text x="76" y="490" font-size="14" fill="#1B2430">ask questions and stop.</text>
+
+  <!-- Loop label -->
+  <text x="835" y="480" font-size="13" text-anchor="middle" fill="#1B2430">problems found: one rewrite, then stop</text>
+
+  <!-- Arrows from steps down to the toolbox -->
+  <g stroke="#2B3440" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+    <line x1="430" y1="415" x2="430" y2="558"/>
+    <line x1="1240" y1="415" x2="1240" y2="558"/>
+  </g>
+  <text x="442" y="515" font-size="13" fill="#1B2430">asks for tools</text>
+  <text x="1252" y="515" font-size="13" fill="#1B2430">saves via a tool</text>
+
+  <!-- Legend -->
+  <rect x="60" y="560" width="240" height="170" rx="10" fill="#FFFFFF" stroke="#C5CCD6" stroke-width="1.5"/>
+  <text x="76" y="586" font-size="16" font-weight="700" fill="#1B2430">How to read this</text>
+  <rect x="76" y="600" width="22" height="16" rx="3" fill="#DCE9FB" stroke="#2B5FAE" stroke-width="2"/>
+  <text x="106" y="613" font-size="13" fill="#1B2430">Asks the language model</text>
+  <rect x="76" y="626" width="22" height="16" rx="3" fill="#ECEFF3" stroke="#5B6573" stroke-width="2"/>
+  <text x="106" y="639" font-size="13" fill="#1B2430">Plain code, no model</text>
+  <text x="76" y="668" font-size="13" fill="#1B2430">The model is a setting: a local</text>
+  <text x="76" y="687" font-size="13" fill="#1B2430">model server or the Claude API.</text>
+  <text x="76" y="712" font-size="13" fill="#4A5563">Steps use it to read, write or check.</text>
+
+  <!-- Toolbox (MCP server) -->
+  <rect x="330" y="560" width="1010" height="150" rx="12" fill="#F5EFFB" stroke="#6B3FA0" stroke-width="2"/>
+  <text x="350" y="586" font-size="17" font-weight="700" fill="#1B2430">MCP server: the toolbox the steps ask for help (3 tools)</text>
+
+  <rect x="350" y="605" width="300" height="88" rx="8" fill="#FFFFFF" stroke="#6B3FA0" stroke-width="1.5"/>
+  <text x="366" y="630" font-size="15" font-weight="700" font-family="Menlo, Consolas, monospace" fill="#1B2430">search_case_studies</text>
+  <text x="366" y="652" font-size="13" fill="#1B2430">Finds similar past projects by</text>
+  <text x="366" y="670" font-size="13" fill="#1B2430">meaning. Weak matches are dropped.</text>
+
+  <rect x="670" y="605" width="300" height="88" rx="8" fill="#FFFFFF" stroke="#6B3FA0" stroke-width="1.5"/>
+  <text x="686" y="630" font-size="15" font-weight="700" font-family="Menlo, Consolas, monospace" fill="#1B2430">get_rate_card</text>
+  <text x="686" y="652" font-size="13" fill="#1B2430">Daily rates per role, plus the</text>
+  <text x="686" y="670" font-size="13" fill="#1B2430">discount and contingency rules.</text>
+
+  <rect x="990" y="605" width="330" height="88" rx="8" fill="#FFFFFF" stroke="#6B3FA0" stroke-width="1.5"/>
+  <text x="1006" y="630" font-size="15" font-weight="700" font-family="Menlo, Consolas, monospace" fill="#1B2430">save_draft</text>
+  <text x="1006" y="652" font-size="13" fill="#1B2430">Writes the finished proposal to</text>
+  <text x="1006" y="670" font-size="13" fill="#1B2430">a file, with a safe file name.</text>
+
+  <!-- Arrow from search tool to knowledge base -->
+  <line x1="500" y1="693" x2="500" y2="748" stroke="#2B3440" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="512" y="733" font-size="13" fill="#1B2430">vector search (Chroma)</text>
+
+  <!-- Knowledge base -->
+  <rect x="330" y="750" width="480" height="185" rx="12" fill="#FFFFFF" stroke="#5B6573" stroke-width="2"/>
+  <text x="350" y="780" font-size="17" font-weight="700" fill="#1B2430">Knowledge base: 15 made-up documents</text>
+  <text x="350" y="808" font-size="14" fill="#1B2430">• 11 case studies, including one failed,</text>
+  <text x="350" y="830" font-size="14" fill="#1B2430">   one partial and one late project</text>
+  <text x="350" y="854" font-size="14" fill="#1B2430">• 2 service notes (one is retired)</text>
+  <text x="350" y="878" font-size="14" fill="#1B2430">• A rate card and a lessons-learned note</text>
+  <text x="350" y="912" font-size="13" fill="#4A5563">Cut into 23 pieces, searched by meaning.</text>
+
+  <!-- Reviewer rules -->
+  <rect x="840" y="750" width="500" height="185" rx="12" fill="#FDECEC" stroke="#B3402F" stroke-width="2"/>
+  <text x="860" y="780" font-size="17" font-weight="700" fill="#1B2430">The Reviewer’s rule checks (plain code)</text>
+  <text x="860" y="802" font-size="13" fill="#4A5563">A weak model cannot skip these:</text>
+  <text x="860" y="828" font-size="14" fill="#1B2430">• Cites at least one past project</text>
+  <text x="860" y="850" font-size="14" fill="#1B2430">• Every cited source was really found</text>
+  <text x="860" y="872" font-size="14" fill="#1B2430">• A retired service is never offered</text>
+  <text x="860" y="894" font-size="14" fill="#1B2430">• A failed project is used only as a lesson</text>
+  <text x="860" y="916" font-size="14" fill="#1B2430">• Says “No similar past project found” if none</text>
+
+  <!-- Footer -->
+  <text x="60" y="972" font-size="13" fill="#4A5563">All data is synthetic. Demo mode shows fixed sample text, not real model output.</text>
+</svg>
