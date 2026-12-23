@@ -1,4 +1,4 @@
-"""One small interface for 'ask a model a question', with swappable backends.
+"""Model interface with swappable backends.
 
 Pick the backend in .env with CONSULTAI_PROVIDER:
   openai_compat  any server that speaks the OpenAI chat format (Ollama, vLLM, ...)

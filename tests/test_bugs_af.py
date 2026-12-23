@@ -98,7 +98,7 @@ async def test_d_prose_from_the_reviewer_is_not_an_issue(reply):
     out = await run(REQ, rec)
     assert out["issues"] == []
     assert out["approved"] is True
-    assert len(rec.prompts["WRITER"]) == 1, "a clean draft must not be rewritten because of a chatty reviewer"
+    assert len(rec.prompts["WRITER"]) == 1, "a clean draft must not be rewritten because the reviewer replied in prose"
 
 
 async def test_d_guard_json_issues_from_the_reviewer_are_still_honoured():

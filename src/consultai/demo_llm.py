@@ -1,4 +1,4 @@
-"""A stand-in model for trying the screen with no model installed.
+"""Stand-in model for running the interface without a real model.
 
 It does NOT write real proposals. It returns a fixed, clearly labelled sample
 so you can see how the screen, the agents and the reviewer steps behave.

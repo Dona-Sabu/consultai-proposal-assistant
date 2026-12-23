@@ -1,4 +1,4 @@
-"""The three things the assistant can do. Plain functions, no MCP in here."""
+"""Tool implementations: search, rate card and save. No MCP dependency; mcp_server.py exposes them."""
 from __future__ import annotations
 
 import re

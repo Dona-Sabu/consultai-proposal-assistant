@@ -8,7 +8,7 @@ status: current
 ---
 # Standard rate card 2025 (synthetic figures for demonstration)
 
-All rates are in US dollars per person-day and are made up for this demo.
+All rates are in US dollars per person-day. The figures are synthetic and used for demonstration only.
 
 | Role | Rate per day |
 |---|---|

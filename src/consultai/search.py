@@ -39,7 +39,7 @@ def build_index(db_dir: Path | None = None) -> int:
         client.delete_collection(COLLECTION)
     except Exception:
         pass
-    # cosine = compare by direction of the meaning-numbers, not their size
+    # cosine similarity compares embedding direction, not magnitude
     col = client.create_collection(COLLECTION, metadata={"hnsw:space": "cosine", "data_hash": ingest.data_fingerprint()})
     chunks = ingest.load_chunks()
     col.add(

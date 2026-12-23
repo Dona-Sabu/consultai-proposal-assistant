@@ -24,7 +24,7 @@ STEPS = {"analyst": "Analyst: reading the request", "research": "Research: searc
 
 with st.sidebar:
     demo = st.toggle("Demo mode (no model needed)", value=not os.getenv("CONSULTAI_MODEL_READY"),
-                     help="Uses fixed sample text so you can see how the screen works. Turn it off to use the real model set in .env.")
+                     help="Uses fixed sample text instead of a model, to demonstrate the interface. Turn off to use the model configured in .env.")
     st.write("Model:", "demo stand-in" if demo else os.getenv("CONSULTAI_MODEL", "qwen2.5:14b"))
     pick = st.selectbox("Try an example", ["(type your own)"] + list(EXAMPLES))
 
@@ -53,7 +53,7 @@ if st.button("Create draft", type="primary", disabled=len(text.strip()) < 10):
         status.update(label=f"Done in {secs:.1f}s", state="complete", expanded=False)
 
     if final.get("vague"):
-        st.info("This request is too vague to draft. The Analyst needs to know:")
+        st.info("This request is too vague to draft. Clarifying questions:")
         for q in final["questions"]:
             st.write("-", q)
     else:
@@ -63,7 +63,7 @@ if st.button("Create draft", type="primary", disabled=len(text.strip()) < 10):
             st.markdown(final["draft"])
         with right:
             st.subheader("Review")
-            st.success("Approved") if final["approved"] else st.warning("Needs a person's review")
+            st.success("Approved") if final["approved"] else st.warning("Needs human review")
             st.subheader("Sources used")
             for m in final["matches"] or []:
                 st.write(f"**{m['doc_id']}**  {m['title']}  \nscore {m['score']}  ({m['status']})")

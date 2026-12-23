@@ -56,7 +56,7 @@ async def call_tool(name: str, args: dict) -> dict:
 
 
 def check_draft(draft: str, matches: list[dict]) -> list[str]:
-    """Rule checks that do not depend on the model being smart."""
+    """Deterministic rule checks that do not depend on model output quality."""
     issues: list[str] = []
     by_id = {m["doc_id"]: m for m in matches}
     cited = cited_ids(draft)
@@ -120,7 +120,7 @@ def build_graph(llm: LLM, tools=call_tool):
         try:
             issues += as_list(extract_json(reply).get("issues"))
         except ValueError:
-            pass  # chatty reply with no JSON ("Looks good!"): the rule checks above still apply
+            pass  # reply without JSON (for example "Looks good!"): the rule checks above still apply
         return {"issues": issues}
 
     async def finish(state: State) -> State:

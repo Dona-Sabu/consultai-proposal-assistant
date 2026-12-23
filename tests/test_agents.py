@@ -9,7 +9,7 @@ from fakes import FakeLLM
 
 GOOD_ANALYST = {"vague": False, "questions": [], "requirements": ["Move 40 reports", "Keep data in region"], "industry": "banking"}
 GOOD_DRAFT = "## Understanding\nSimilar to [cs-001]. Risks: approvals delayed 5 weeks [cs-001].\n## Sources\n[cs-001] [rc-2025]"
-BAD_DRAFT = "## Understanding\nWe will move the reports. Trust us."
+BAD_DRAFT = "## Understanding\nWe will move the reports. No sources are cited."
 
 
 @pytest.fixture(autouse=True)

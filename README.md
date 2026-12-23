@@ -2,35 +2,35 @@
 
 Multi-agent proposal drafting assistant with RAG and an MCP server. Uses synthetic data only.
 
-A consultant types a client request. The assistant finds similar past projects, drafts a proposal that cites them, checks its own draft, and saves it.
+A client request goes through five steps and produces a draft proposal that cites the past projects it relied on.
 
 ![How a client request becomes a cited proposal draft](docs/architecture.svg)
 
-## How it works, in plain words
+## How it works
 
-Think of a small consulting team where each member does one job, and a librarian who finds the right files.
+Three of the five steps call a language model. The other two are deterministic code.
 
-1. **Analyst** reads the request and lists what the client needs. If the request is too vague (for example "make us digital"), it asks questions and stops. It does not guess.
-2. **Research** searches the library of past projects by *meaning*, not by exact words, and fetches the rate card.
-3. **Writer** drafts the proposal. Every past project it mentions must carry a source tag such as `[cs-001]`.
-4. **Reviewer** checks the draft. If it finds problems, the Writer gets **one** rewrite. After that the draft is saved either way, and any unresolved problems are printed at the bottom, so nothing is hidden.
-5. **Save** stores the draft and shows it with its sources and a verdict: *Approved* or *Needs review*.
+1. **Analyst** extracts the client's requirements from the request. If the request is too vague (for example "make us digital"), it returns clarifying questions and the run stops.
+2. **Research** runs a semantic search over past projects and retrieves the rate card.
+3. **Writer** drafts the proposal. Each past project it mentions must be cited by identifier, for example `[cs-001]`.
+4. **Reviewer** checks the draft against the requirements and a set of rules. If it finds issues, the Writer gets one rewrite. The draft is then saved either way, and any unresolved issues are appended to it.
+5. **Save** stores the draft and returns it with its sources and a verdict: approved or needs review.
 
 ### How the model is used
 
 - The **language model** is used in three steps only: Analyst (read), Writer (write) and Reviewer (check). Research and Save are plain code.
 - **The order of the steps is fixed by the code** (a LangGraph flowchart). The model does not decide which step runs next or which tool to call.
 - The model is a **setting**, not part of the code. In `.env`, `CONSULTAI_PROVIDER` picks any server that speaks the OpenAI chat format, or the Claude API. Nothing else changes.
-- A model can make mistakes, so the Reviewer also runs **plain code checks** that a weak model cannot skip:
+- Model output can be wrong, so the Reviewer also runs **deterministic checks** that do not depend on output quality:
   - it cites at least one past project;
-  - every cited source was really found by the search;
+  - every cited source appears in the search results;
   - a retired service is never offered;
   - a failed project is used only as a lesson, never as a success;
   - if nothing matched, the draft says "No similar past project found".
 
-### The toolbox (MCP server)
+### MCP server
 
-The steps do not read files themselves. They ask an [MCP](https://modelcontextprotocol.io) server, which offers three tools:
+The steps do not read files directly. They call an [MCP](https://modelcontextprotocol.io) server that exposes three tools:
 
 | Tool | What it does |
 |---|---|
@@ -38,11 +38,11 @@ The steps do not read files themselves. They ask an [MCP](https://modelcontextpr
 | `get_rate_card` | Returns daily rates per role plus the discount and contingency rules. |
 | `save_draft` | Writes the finished proposal to a file, with a safe file name. |
 
-Because MCP is a standard, any MCP-capable app could use these tools, not only this one. A test starts the server as a separate process and calls it that way.
+Because MCP is a standard protocol, any MCP-capable client can use these tools. A test starts the server as a separate process and calls it through an MCP client.
 
-### The library of past projects
+### Knowledge base
 
-15 made-up documents in `data/case_studies/`: 11 case studies (including one failed, one partial and one late project), 2 service notes (one is retired), a rate card and a lessons-learned note. They are cut into 23 pieces and stored in a Chroma vector index. The index rebuilds itself when a document is added, removed or edited.
+15 synthetic documents in `data/case_studies/`: 11 case studies (including one failed, one partial and one late project), 2 service notes (one is retired), a rate card and a lessons-learned note. They are split into 23 chunks and stored in a Chroma vector index. The index rebuilds itself when a document is added, removed or edited.
 
 **All data in this repository is synthetic.** Company names, numbers and rates are invented for this demo.
 
@@ -66,7 +66,7 @@ pytest                                  # all tests
 
 ### Demo mode
 
-The screen starts in **demo mode**, which uses a stand-in instead of a real model. It returns fixed sample text, labelled "DEMO MODE", so you can see the screen, the steps and the Reviewer at work. **It is not a real proposal.** To use a real model, set `CONSULTAI_PROVIDER`, `CONSULTAI_MODEL` and the related settings in `.env`, then turn demo mode off in the sidebar.
+The screen starts in **demo mode**, which uses a stand-in instead of a real model. It returns fixed sample text, labelled "DEMO MODE", to demonstrate the interface, the pipeline steps and the Reviewer. Its output is not a real proposal. To use a real model, set `CONSULTAI_PROVIDER`, `CONSULTAI_MODEL` and the related settings in `.env`, then turn demo mode off in the sidebar.
 
 ## Tests and evaluation
 
@@ -82,7 +82,7 @@ The screen starts in **demo mode**, which uses a stand-in instead of a real mode
 |---|---|---|
 | (not run yet) | | |
 
-## What is not built yet
+## Limitations and planned work
 
 - A Dockerfile and compose file.
 - A real-model evaluation run (see above).
@@ -94,9 +94,9 @@ The screen starts in **demo mode**, which uses a stand-in instead of a real mode
 
 ```
 src/consultai/   agents, MCP server, tools, search, model layer, API, evaluation
-ui/              Streamlit screen
-data/            the synthetic documents
-eval/            sample requests for the scorer
+ui/              Streamlit interface
+data/            synthetic documents
+eval/            evaluation requests
 tests/           unit, API, UI and MCP tests
-docs/            the diagram
+docs/            architecture diagram
 ```

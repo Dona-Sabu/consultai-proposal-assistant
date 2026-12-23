@@ -1,4 +1,4 @@
-"""Small models send messy JSON. The agents must cope instead of crashing.
+"""Small models send irregular JSON. The agents must handle it without crashing.
 
 Every test sends a raw string, exactly as a real model might.
 """

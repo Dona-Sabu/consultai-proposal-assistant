@@ -1,4 +1,4 @@
-"""The model layer: both backends, the settings, and reading messy model output.
+"""The model layer: both backends, the settings, and reading malformed model output.
 
 Tests marked (guard) pass on the current code and protect behaviour that must keep working.
 The others reproduce a real problem and must FAIL until it is fixed.
@@ -39,7 +39,7 @@ def test_as_bool_guard(value, expected):
     (None, []), ("", []), ("  ", []), ("one thing", ["one thing"]),
     (["a", "b"], ["a", "b"]), (["a", None, "", "b"], ["a", "b"]), ([1, 2], ["1", "2"]), (5, ["5"]),
 ])
-def test_as_list_turns_messy_model_values_into_a_list_of_strings(value, expected):
+def test_as_list_turns_irregular_model_values_into_a_list_of_strings(value, expected):
     from consultai.llm import as_list  # lazy import: only these tests fail until it exists
     assert as_list(value) == expected
 

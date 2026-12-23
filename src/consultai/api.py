@@ -16,7 +16,7 @@ app = FastAPI(title="ConsultAI proposal assistant", version="0.1.0")
 
 
 class DraftRequest(BaseModel):
-    request: str = Field(min_length=10, max_length=4000, description="The client's request, in plain words")
+    request: str = Field(min_length=10, max_length=4000, description="The client request, as free text")
 
 
 class Source(BaseModel):

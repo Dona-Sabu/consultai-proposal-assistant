@@ -1,4 +1,4 @@
-"""MCP server: lets any MCP-capable AI app use the three tools above.
+"""MCP server: exposes the functions in consultai.tools to any MCP client.
 
 Run it:   python -m consultai.mcp_server
 It talks over stdin/stdout (the standard way a local MCP server is launched).

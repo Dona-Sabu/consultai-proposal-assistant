@@ -11,13 +11,13 @@
 
   <!-- Title -->
   <text x="60" y="48" font-size="28" font-weight="700" fill="#1B2430">ConsultAI: how a client request becomes a cited proposal draft</text>
-  <text x="60" y="76" font-size="16" fill="#4A5563">A small team of AI steps, a toolbox of tools, and a library of made-up past projects.</text>
+  <text x="60" y="76" font-size="16" fill="#4A5563">Five pipeline steps, three MCP tools and a knowledge base of 15 synthetic documents.</text>
 
   <!-- Input -->
   <rect x="60" y="105" width="700" height="85" rx="10" fill="#FFF4D6" stroke="#B7791F" stroke-width="2"/>
-  <text x="80" y="134" font-size="18" font-weight="700" fill="#1B2430">A consultant enters a client request</text>
+  <text x="80" y="134" font-size="18" font-weight="700" fill="#1B2430">Input: a client request</text>
   <text x="80" y="158" font-size="14" font-style="italic" fill="#1B2430">e.g. “We want to move our bank’s monthly reports to the cloud.”</text>
-  <text x="80" y="179" font-size="13" fill="#4A5563">Entry points: the Streamlit screen, or the REST API (POST /draft)</text>
+  <text x="80" y="179" font-size="13" fill="#4A5563">Entry points: Streamlit interface, or REST API (POST /draft)</text>
 
   <!-- Output -->
   <rect x="1000" y="105" width="340" height="85" rx="10" fill="#DDF2E3" stroke="#2E7D4F" stroke-width="2"/>
@@ -27,46 +27,46 @@
 
   <!-- Pipeline container -->
   <rect x="40" y="225" width="1320" height="305" rx="14" fill="#FAFBFC" stroke="#C5CCD6" stroke-width="1.5" stroke-dasharray="6 5"/>
-  <text x="300" y="256" font-size="16" font-weight="700" fill="#2B3440">LangGraph pipeline: the order of the steps is fixed by the code</text>
+  <text x="300" y="256" font-size="16" font-weight="700" fill="#2B3440">LangGraph pipeline: step order is fixed in code</text>
 
   <!-- Step 1 Analyst (model) -->
   <rect x="60" y="285" width="200" height="130" rx="10" fill="#DCE9FB" stroke="#2B5FAE" stroke-width="2"/>
   <text x="76" y="311" font-size="18" font-weight="700" fill="#1B2430">1  Analyst</text>
-  <text x="76" y="330" font-size="12" font-style="italic" fill="#2B5FAE">asks the language model</text>
-  <text x="76" y="358" font-size="14" fill="#1B2430">Reads the request.</text>
-  <text x="76" y="378" font-size="14" fill="#1B2430">Lists what the client</text>
-  <text x="76" y="398" font-size="14" fill="#1B2430">needs, in plain points.</text>
+  <text x="76" y="330" font-size="12" font-style="italic" fill="#2B5FAE">calls the language model</text>
+  <text x="76" y="358" font-size="14" fill="#1B2430">Reads the request and</text>
+  <text x="76" y="378" font-size="14" fill="#1B2430">extracts the client's</text>
+  <text x="76" y="398" font-size="14" fill="#1B2430">requirements.</text>
 
   <!-- Step 2 Research (code) -->
   <rect x="330" y="285" width="200" height="130" rx="10" fill="#ECEFF3" stroke="#5B6573" stroke-width="2"/>
   <text x="346" y="311" font-size="18" font-weight="700" fill="#1B2430">2  Research</text>
-  <text x="346" y="330" font-size="12" font-style="italic" fill="#4A5563">plain code, no model</text>
-  <text x="346" y="358" font-size="14" fill="#1B2430">Searches past projects</text>
-  <text x="346" y="378" font-size="14" fill="#1B2430">by meaning and gets</text>
+  <text x="346" y="330" font-size="12" font-style="italic" fill="#4A5563">deterministic code, no model</text>
+  <text x="346" y="358" font-size="14" fill="#1B2430">Semantic search over</text>
+  <text x="346" y="378" font-size="14" fill="#1B2430">past projects; fetches</text>
   <text x="346" y="398" font-size="14" fill="#1B2430">the rate card.</text>
 
   <!-- Step 3 Writer (model) -->
   <rect x="600" y="285" width="200" height="130" rx="10" fill="#DCE9FB" stroke="#2B5FAE" stroke-width="2"/>
   <text x="616" y="311" font-size="18" font-weight="700" fill="#1B2430">3  Writer</text>
-  <text x="616" y="330" font-size="12" font-style="italic" fill="#2B5FAE">asks the language model</text>
+  <text x="616" y="330" font-size="12" font-style="italic" fill="#2B5FAE">calls the language model</text>
   <text x="616" y="358" font-size="14" fill="#1B2430">Drafts the proposal.</text>
-  <text x="616" y="378" font-size="14" fill="#1B2430">Every past project it</text>
-  <text x="616" y="398" font-size="14" fill="#1B2430">mentions gets a source tag.</text>
+  <text x="616" y="378" font-size="14" fill="#1B2430">Cites each past project</text>
+  <text x="616" y="398" font-size="14" fill="#1B2430">by identifier.</text>
 
   <!-- Step 4 Reviewer (model + code) -->
   <rect x="870" y="285" width="200" height="130" rx="10" fill="#DCE9FB" stroke="#2B5FAE" stroke-width="2"/>
   <text x="886" y="311" font-size="18" font-weight="700" fill="#1B2430">4  Reviewer</text>
   <text x="886" y="330" font-size="12" font-style="italic" fill="#2B5FAE">language model + code rules</text>
   <text x="886" y="358" font-size="14" fill="#1B2430">Checks the draft against</text>
-  <text x="886" y="378" font-size="14" fill="#1B2430">the client’s needs and</text>
+  <text x="886" y="378" font-size="14" fill="#1B2430">the requirements and</text>
   <text x="886" y="398" font-size="14" fill="#1B2430">the rules listed below.</text>
 
   <!-- Step 5 Save (code) -->
   <rect x="1140" y="285" width="200" height="130" rx="10" fill="#ECEFF3" stroke="#5B6573" stroke-width="2"/>
   <text x="1156" y="311" font-size="18" font-weight="700" fill="#1B2430">5  Save</text>
-  <text x="1156" y="330" font-size="12" font-style="italic" fill="#4A5563">plain code, no model</text>
+  <text x="1156" y="330" font-size="12" font-style="italic" fill="#4A5563">deterministic code, no model</text>
   <text x="1156" y="358" font-size="14" fill="#1B2430">Saves the draft and</text>
-  <text x="1156" y="378" font-size="14" fill="#1B2430">shows it with its sources</text>
+  <text x="1156" y="378" font-size="14" fill="#1B2430">returns it with its sources</text>
   <text x="1156" y="398" font-size="14" fill="#1B2430">and the verdict.</text>
 
   <!-- Arrows between steps -->
@@ -87,39 +87,39 @@
 
   <!-- Vague branch box -->
   <rect x="60" y="445" width="200" height="62" rx="10" fill="#FFF4D6" stroke="#B7791F" stroke-width="2"/>
-  <text x="76" y="470" font-size="14" font-weight="700" fill="#1B2430">If the request is vague:</text>
-  <text x="76" y="490" font-size="14" fill="#1B2430">ask questions and stop.</text>
+  <text x="76" y="470" font-size="14" font-weight="700" fill="#1B2430">Vague request:</text>
+  <text x="76" y="490" font-size="14" fill="#1B2430">return questions, stop.</text>
 
   <!-- Loop label -->
-  <text x="835" y="480" font-size="13" text-anchor="middle" fill="#1B2430">problems found: one rewrite, then stop</text>
+  <text x="835" y="480" font-size="13" text-anchor="middle" fill="#1B2430">issues found: one rewrite, then stop</text>
 
   <!-- Arrows from steps down to the toolbox -->
   <g stroke="#2B3440" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
     <line x1="430" y1="415" x2="430" y2="558"/>
     <line x1="1240" y1="415" x2="1240" y2="558"/>
   </g>
-  <text x="442" y="515" font-size="13" fill="#1B2430">asks for tools</text>
-  <text x="1252" y="515" font-size="13" fill="#1B2430">saves via a tool</text>
+  <text x="442" y="515" font-size="13" fill="#1B2430">tool calls</text>
+  <text x="1252" y="515" font-size="13" fill="#1B2430">tool call</text>
 
   <!-- Legend -->
   <rect x="60" y="560" width="240" height="170" rx="10" fill="#FFFFFF" stroke="#C5CCD6" stroke-width="1.5"/>
-  <text x="76" y="586" font-size="16" font-weight="700" fill="#1B2430">How to read this</text>
+  <text x="76" y="586" font-size="16" font-weight="700" fill="#1B2430">Legend</text>
   <rect x="76" y="600" width="22" height="16" rx="3" fill="#DCE9FB" stroke="#2B5FAE" stroke-width="2"/>
-  <text x="106" y="613" font-size="13" fill="#1B2430">Asks the language model</text>
+  <text x="106" y="613" font-size="13" fill="#1B2430">Calls the language model</text>
   <rect x="76" y="626" width="22" height="16" rx="3" fill="#ECEFF3" stroke="#5B6573" stroke-width="2"/>
-  <text x="106" y="639" font-size="13" fill="#1B2430">Plain code, no model</text>
-  <text x="76" y="668" font-size="13" fill="#1B2430">The model is a setting: a local</text>
-  <text x="76" y="687" font-size="13" fill="#1B2430">model server or the Claude API.</text>
-  <text x="76" y="712" font-size="13" fill="#4A5563">Steps use it to read, write or check.</text>
+  <text x="106" y="639" font-size="13" fill="#1B2430">Deterministic code, no model</text>
+  <text x="76" y="668" font-size="13" fill="#1B2430">The model is a setting:</text>
+  <text x="76" y="687" font-size="13" fill="#1B2430">an OpenAI-compatible server</text>
+  <text x="76" y="706" font-size="13" fill="#1B2430">or the Claude API.</text>
 
   <!-- Toolbox (MCP server) -->
   <rect x="330" y="560" width="1010" height="150" rx="12" fill="#F5EFFB" stroke="#6B3FA0" stroke-width="2"/>
-  <text x="350" y="586" font-size="17" font-weight="700" fill="#1B2430">MCP server: the toolbox the steps ask for help (3 tools)</text>
+  <text x="350" y="586" font-size="17" font-weight="700" fill="#1B2430">MCP server: 3 tools</text>
 
   <rect x="350" y="605" width="300" height="88" rx="8" fill="#FFFFFF" stroke="#6B3FA0" stroke-width="1.5"/>
   <text x="366" y="630" font-size="15" font-weight="700" font-family="Menlo, Consolas, monospace" fill="#1B2430">search_case_studies</text>
   <text x="366" y="652" font-size="13" fill="#1B2430">Finds similar past projects by</text>
-  <text x="366" y="670" font-size="13" fill="#1B2430">meaning. Weak matches are dropped.</text>
+  <text x="366" y="670" font-size="13" fill="#1B2430">semantic search; drops weak matches.</text>
 
   <rect x="670" y="605" width="300" height="88" rx="8" fill="#FFFFFF" stroke="#6B3FA0" stroke-width="1.5"/>
   <text x="686" y="630" font-size="15" font-weight="700" font-family="Menlo, Consolas, monospace" fill="#1B2430">get_rate_card</text>
@@ -129,7 +129,7 @@
   <rect x="990" y="605" width="330" height="88" rx="8" fill="#FFFFFF" stroke="#6B3FA0" stroke-width="1.5"/>
   <text x="1006" y="630" font-size="15" font-weight="700" font-family="Menlo, Consolas, monospace" fill="#1B2430">save_draft</text>
   <text x="1006" y="652" font-size="13" fill="#1B2430">Writes the finished proposal to</text>
-  <text x="1006" y="670" font-size="13" fill="#1B2430">a file, with a safe file name.</text>
+  <text x="1006" y="670" font-size="13" fill="#1B2430">a file with a sanitised name.</text>
 
   <!-- Arrow from search tool to knowledge base -->
   <line x1="500" y1="693" x2="500" y2="748" stroke="#2B3440" stroke-width="2.5" marker-end="url(#arrow)"/>
@@ -137,22 +137,22 @@
 
   <!-- Knowledge base -->
   <rect x="330" y="750" width="480" height="185" rx="12" fill="#FFFFFF" stroke="#5B6573" stroke-width="2"/>
-  <text x="350" y="780" font-size="17" font-weight="700" fill="#1B2430">Knowledge base: 15 made-up documents</text>
-  <text x="350" y="808" font-size="14" fill="#1B2430">• 11 case studies, including one failed,</text>
-  <text x="350" y="830" font-size="14" fill="#1B2430">   one partial and one late project</text>
-  <text x="350" y="854" font-size="14" fill="#1B2430">• 2 service notes (one is retired)</text>
+  <text x="350" y="780" font-size="17" font-weight="700" fill="#1B2430">Knowledge base: 15 synthetic documents</text>
+  <text x="350" y="808" font-size="14" fill="#1B2430">• 11 case studies, including a failed,</text>
+  <text x="350" y="830" font-size="14" fill="#1B2430">   a partial and a late project</text>
+  <text x="350" y="854" font-size="14" fill="#1B2430">• 2 service notes (one deprecated)</text>
   <text x="350" y="878" font-size="14" fill="#1B2430">• A rate card and a lessons-learned note</text>
-  <text x="350" y="912" font-size="13" fill="#4A5563">Cut into 23 pieces, searched by meaning.</text>
+  <text x="350" y="912" font-size="13" fill="#4A5563">Split into 23 chunks; semantic search.</text>
 
   <!-- Reviewer rules -->
   <rect x="840" y="750" width="500" height="185" rx="12" fill="#FDECEC" stroke="#B3402F" stroke-width="2"/>
-  <text x="860" y="780" font-size="17" font-weight="700" fill="#1B2430">The Reviewer’s rule checks (plain code)</text>
-  <text x="860" y="802" font-size="13" fill="#4A5563">A weak model cannot skip these:</text>
+  <text x="860" y="780" font-size="17" font-weight="700" fill="#1B2430">Reviewer rule checks (deterministic code)</text>
+  <text x="860" y="802" font-size="13" fill="#4A5563">Independent of model output quality:</text>
   <text x="860" y="828" font-size="14" fill="#1B2430">• Cites at least one past project</text>
-  <text x="860" y="850" font-size="14" fill="#1B2430">• Every cited source was really found</text>
-  <text x="860" y="872" font-size="14" fill="#1B2430">• A retired service is never offered</text>
+  <text x="860" y="850" font-size="14" fill="#1B2430">• Every cited source is in the search results</text>
+  <text x="860" y="872" font-size="14" fill="#1B2430">• A deprecated service is never offered</text>
   <text x="860" y="894" font-size="14" fill="#1B2430">• A failed project is used only as a lesson</text>
-  <text x="860" y="916" font-size="14" fill="#1B2430">• Says “No similar past project found” if none</text>
+  <text x="860" y="916" font-size="14" fill="#1B2430">• States “No similar past project found” if none</text>
 
   <!-- Footer -->
   <text x="60" y="972" font-size="13" fill="#4A5563">All data is synthetic. Demo mode shows fixed sample text, not real model output.</text>

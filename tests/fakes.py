@@ -18,7 +18,7 @@ class FakeLLM:
 
 
 class RoleLLM:
-    """Replies per role with RAW strings, so tests can send messy model output.
+    """Replies per role with RAW strings, so tests can send malformed model output.
 
     A reply that is an Exception is raised instead of returned.
     """
