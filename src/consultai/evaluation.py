@@ -2,6 +2,7 @@
 
 Run it:
     python -m consultai.evaluation --demo          # stand-in model: checks the plumbing only
+    python -m consultai.evaluation --check         # one small call to confirm the model settings
     python -m consultai.evaluation                 # the model set in .env (real scores)
     python -m consultai.evaluation --loop on --only r01 r04
 
@@ -22,7 +23,7 @@ from typing import Callable
 
 from consultai import agents, tools
 from consultai.citations import LESSON_WORDS, body_lines_citing, cited_ids
-from consultai.llm import LLM
+from consultai.llm import LLM, PROVIDER_ERRORS, active_model, get_llm, provider_name
 from consultai.paths import ROOT
 from consultai.tools import RATE_CARD_ID
 
@@ -34,8 +35,31 @@ RATE_CARD = RATE_CARD_ID
 
 
 def use_demo(demo_flag: bool, provider: str | None) -> bool:
-    """True when the run uses the stand-in model, whose scores say nothing about quality."""
-    return demo_flag or provider == "demo"
+    """True when the run uses the stand-in model, whose scores say nothing about quality.
+
+    No provider configured counts as demo, the same default the API and the interface use."""
+    return demo_flag or (provider or "").strip().lower() in ("", "demo")
+
+
+def result_filename(label: str, *, demo: bool, errors: int, complete: bool) -> str:
+    """Only a complete run without errors gets the plain name; anything else cannot be mistaken for it."""
+    safe = label.replace("/", "_").replace(":", "_")
+    if demo:
+        return f"{safe}.json"
+    if errors:
+        return f"{safe}.not-meaningful.json"
+    return f"{safe}.json" if complete else f"{safe}.partial.json"
+
+
+def display_path(path: Path) -> str:
+    """Project-relative path when the file is inside the project, otherwise the full path."""
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+PING_SYSTEM = "ROLE:PING. Reply with the single word: ok."
 
 
 def load_requests(path: Path = REQUESTS_FILE) -> list[dict]:
@@ -167,26 +191,49 @@ def format_table(runs: dict[str, list[dict]]) -> str:
     return "\n".join(lines)
 
 
+def _cannot_start(message: object) -> int:
+    print(f"Could not start the evaluation: {message}\nNo results were saved.", file=sys.stderr)
+    return 3
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--demo", action="store_true", help="use the fixed-text stand-in model (plumbing check only)")
+    ap.add_argument("--check", action="store_true", help="make one small call to the configured model, then exit")
     ap.add_argument("--loop", choices=["off", "on", "both"], default="both", help="reviewer rewrite loop")
     ap.add_argument("--only", nargs="*", help="run only these request ids")
     args = ap.parse_args(argv)
 
-    requests = [r for r in load_requests() if not args.only or r["id"] in args.only]
-    if not requests:
+    all_requests = load_requests()
+    requests = [r for r in all_requests if not args.only or r["id"] in args.only]
+    if not requests and not args.check:
         print("No matching request ids.", file=sys.stderr)
         return 2
+
     demo = use_demo(args.demo, os.getenv("CONSULTAI_PROVIDER"))
     if demo:
+        if args.check:
+            print("Demo mode: there is no model to check.")
+            return 0
         from consultai.demo_llm import DemoLLM
         label, make_llm = "demo-standin", lambda item: DemoLLM()
         print("DEMO MODE: the stand-in returns fixed text. Draft scores below are NOT quality scores.\n")
     else:
-        from consultai.llm import get_llm
-        label = f"{os.getenv('CONSULTAI_PROVIDER', 'openai_compat')}-{os.getenv('CONSULTAI_MODEL', 'qwen2.5:14b')}"
-        make_llm = lambda item: get_llm()
+        # Fail before the first request, not 26 requests in: a wrong key or model name is the usual problem.
+        try:
+            llm = get_llm()
+        except RuntimeError as err:
+            return _cannot_start(err)
+        label = f"{provider_name()}-{active_model()}"
+        try:
+            asyncio.run(llm.complete(PING_SYSTEM, "ping"))
+        except (*PROVIDER_ERRORS, ValueError) as err:
+            return _cannot_start(f"the test call to {label} failed: {type(err).__name__}: {err}")
+        if args.check:
+            print(f"OK: {label} answered the test call.")
+            return 0
+        print(f"Model check passed: {label}", file=sys.stderr)
+        make_llm = lambda item: get_llm()  # a fresh client per request: the two passes run in separate event loops
 
     plan = {"loop off": 0, "loop on": agents.MAX_REVISIONS}
     if args.loop != "both":
@@ -197,13 +244,19 @@ def main(argv: list[str] | None = None) -> int:
         runs[name] = asyncio.run(run_all(make_llm, requests, revisions, log=lambda m: print(m, file=sys.stderr)))
 
     print(format_table(runs))
+    errors = sum(summarise(rows)["errors"] for rows in runs.values())
+    complete = len(requests) == len(all_requests) and args.loop == "both"
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = RESULTS_DIR / f"{label.replace('/', '_').replace(':', '_')}.json"
-    out.write_text(json.dumps({"model": label, "meaningful_quality_scores": not demo,
+    out = RESULTS_DIR / result_filename(label, demo=demo, errors=errors, complete=complete)
+    out.write_text(json.dumps({"model": label, "meaningful_quality_scores": not demo and errors == 0,
+                               "complete": complete,
                                "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                "summary": {k: summarise(v) for k, v in runs.items()}, "runs": runs}, indent=1))
-    print(f"\nSaved {out.relative_to(ROOT)}")
-    return 0
+    print(f"\nSaved {display_path(out)}")
+    if errors:
+        print(f"{errors} request(s) failed with an error, so these scores are not meaningful and must not be reported. "
+              "Fix the cause (see the error lines above) and run again.")
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

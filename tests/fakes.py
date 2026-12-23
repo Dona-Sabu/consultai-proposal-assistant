@@ -1,6 +1,8 @@
 """A scripted stand-in for the model, so tests need no network, key or cost."""
 import json
 
+import httpx
+
 
 class FakeLLM:
     def __init__(self, analyst, writer_drafts, reviewer_issues):
@@ -35,3 +37,11 @@ class RoleLLM:
         if isinstance(reply, Exception):
             raise reply
         return reply
+
+
+def mock_http(monkeypatch, handler):
+    """Make every httpx.AsyncClient used by consultai.llm talk to `handler` instead of the network."""
+    from consultai import llm
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(llm.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))

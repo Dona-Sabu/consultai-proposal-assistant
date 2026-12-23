@@ -59,7 +59,7 @@ Needs Python 3.11 or newer. The first search downloads a small embedding model (
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
-cp .env.example .env        # only needed when you use a real model
+cp .env.example .env        # only needed when you use a real model (see below)
 ```
 
 ### Docker
@@ -68,7 +68,7 @@ cp .env.example .env        # only needed when you use a real model
 docker compose up --build
 ```
 
-The API is served at `http://localhost:8000` (interactive docs at `/docs`) and the interface at `http://localhost:8501`. The image includes the search index and the embedding model, so it does not need internet access at run time. It runs as an unprivileged user and starts in demo mode.
+The API is served at `http://localhost:8000` (interactive docs at `/docs`) and the interface at `http://localhost:8501`. The image includes the search index and the embedding model, so it does not need internet access at run time. It runs as an unprivileged user and starts in demo mode. To use a hosted model in the container, put the settings in `.env` (plain `KEY=value` lines, no quotes); compose passes them in.
 
 ### Local
 
@@ -81,7 +81,23 @@ pytest                                  # all tests
 
 ### Demo mode
 
-The interface and the API start in **demo mode** (`CONSULTAI_PROVIDER=demo`, the default), which uses a stand-in instead of a real model. It returns fixed sample text, labelled "DEMO MODE", to demonstrate the interface, the pipeline steps and the Reviewer. Its output is not a real proposal. To use a real model, copy `.env.example` to `.env` and set `CONSULTAI_PROVIDER` (`openai_compat` or `anthropic`), `CONSULTAI_MODEL` and the related variables. The interface then starts with demo mode off.
+The interface and the API start in **demo mode** (`CONSULTAI_PROVIDER=demo`, the default), which uses a stand-in instead of a real model. It returns fixed sample text, labelled "DEMO MODE", to demonstrate the interface, the pipeline steps and the Reviewer. Its output is not a real proposal. To use a real model, set `CONSULTAI_PROVIDER` in `.env` as described in the next section. The interface then starts with demo mode off.
+
+## Model providers
+
+`CONSULTAI_PROVIDER` selects the model backend. Copy `.env.example` to `.env` and set it together with the matching key.
+
+| Provider | Value | Key variable | Model |
+|---|---|---|---|
+| Stand-in (default) | `demo` | none | fixed sample text |
+| Groq (free tier available) | `groq` | `GROQ_API_KEY` | `CONSULTAI_MODEL`, default `llama-3.3-70b-versatile` |
+| Google Gemini (free tier available) | `gemini` | `GEMINI_API_KEY` | `CONSULTAI_MODEL`, required |
+| Any OpenAI-compatible server, for example Ollama | `openai_compat` | `CONSULTAI_API_KEY`, optional | `CONSULTAI_MODEL`, default `qwen2.5:14b`; `CONSULTAI_BASE_URL` |
+| Claude API (paid) | `anthropic` | `ANTHROPIC_API_KEY` | `CONSULTAI_MODEL`, required |
+
+Groq and Gemini are called through their OpenAI-compatible endpoints with `httpx`, so no provider SDK is needed. Their endpoint URLs are fixed in `llm.py`, and `CONSULTAI_BASE_URL` is ignored for them, so a key is only ever sent to that provider's own host. Model availability and free-tier limits change, so check the provider's console for the models and limits your account has.
+
+The client waits and retries when a provider answers 429 (rate limited) or 503 (busy): it honours a `retry-after` of up to 90 seconds, otherwise waits 5, 15 and 45 seconds, and then reports the provider's own error message. A longer wait, such as an exhausted daily limit, is reported immediately.
 
 ## Tests and evaluation
 
@@ -89,9 +105,24 @@ The interface and the API start in **demo mode** (`CONSULTAI_PROVIDER=demo`, the
 - `eval/requests.json` holds 13 sample requests: 11 with a known right project, one with no matching project, and one vague. Two are traps: one failed project that must only be used as a lesson, and one retired service that must not be offered.
 - `python -m consultai.evaluation` scores each draft against a checklist, with the Reviewer's rewrite step off and on, so you can see whether it helps.
 
+### Running a real-model evaluation
+
+1. Create a free API key: Groq at <https://console.groq.com/keys>, or Google AI Studio at <https://aistudio.google.com/apikey>.
+2. Copy `.env.example` to `.env`, then set `CONSULTAI_PROVIDER=groq` and `GROQ_API_KEY=<your key>`. For Gemini, set `CONSULTAI_PROVIDER=gemini`, `GEMINI_API_KEY` and `CONSULTAI_MODEL`. `.env` is git-ignored.
+3. Confirm the settings with one small call: `python -m consultai.evaluation --check`
+4. Try a small run first: `python -m consultai.evaluation --loop on --only r01 r04 r12 r13`
+5. Run the full evaluation: `python -m consultai.evaluation`
+
+Notes:
+
+- A full run makes about 90 to 100 model calls and uses roughly 80,000 to 90,000 tokens in total (about 60,000 to 67,000 sent and 19,000 to 20,000 received). The range depends on how many drafts the Reviewer sends back for a rewrite. These are estimates from the real prompt sizes and sample draft lengths (4 characters per token), not measurements from a provider, and real drafts may be longer. Free tiers limit requests and tokens per minute and per day, so a full run can hit a limit. A request that fails is counted as an error, and a run with any error is saved as `<provider>-<model>.not-meaningful.json` and must not be reported.
+- Only a complete run (all 13 requests, both rewrite modes) without errors is saved as `eval/results/<provider>-<model>.json`. Partial runs are saved as `.partial.json`. Both of the other kinds are git-ignored.
+- The run stops before the first request if the key is missing or rejected, or the model name is wrong.
+- Only synthetic data is sent to the provider. On its free tier, Google states that content may be used to improve its products, so use a paid tier or another provider if that matters.
+
 ### Results
 
-**No real-model results yet.** The scores from `--demo` come from fixed text and say nothing about quality, so they are not reported here. This table will be filled in after a run with a real model.
+**No real-model results yet.** The scores from `--demo` come from fixed text and say nothing about quality, so they are not reported here. This table will be filled in from `eval/results/` after a complete run with a real model.
 
 | Model | Rewrite off | Rewrite on |
 |---|---|---|
@@ -99,7 +130,8 @@ The interface and the API start in **demo mode** (`CONSULTAI_PROVIDER=demo`, the
 
 ## Limitations and planned work
 
-- A real-model evaluation run (see above).
+- A real-model evaluation run. The providers and the command are in place; the results are not recorded yet.
+- Groq and Gemini support is tested against mocked HTTP responses and checked for correct endpoint paths. It has not yet run against the live services.
 - Queue and background worker, a database for draft history, login and roles, tracing and cost tracking.
 - The model does not choose tools itself. The Research step always runs the same searches. A mode where the Writer asks for extra searches is a possible next step.
 - The container is tested in demo mode only.

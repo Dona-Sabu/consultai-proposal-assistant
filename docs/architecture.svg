@@ -109,7 +109,7 @@
   <rect x="76" y="626" width="22" height="16" rx="3" fill="#ECEFF3" stroke="#5B6573" stroke-width="2"/>
   <text x="106" y="639" font-size="13" fill="#1B2430">Deterministic code, no model</text>
   <text x="76" y="668" font-size="13" fill="#1B2430">The model is a setting:</text>
-  <text x="76" y="687" font-size="13" fill="#1B2430">an OpenAI-compatible server</text>
+  <text x="76" y="687" font-size="13" fill="#1B2430">an OpenAI-compatible endpoint</text>
   <text x="76" y="706" font-size="13" fill="#1B2430">or the Claude API.</text>
 
   <!-- Toolbox (MCP server) -->

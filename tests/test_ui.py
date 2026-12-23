@@ -54,5 +54,26 @@ def test_demo_mode_is_on_when_nothing_is_configured(monkeypatch):
 
 def test_demo_mode_follows_the_provider_setting(monkeypatch):
     assert _toggle_value(monkeypatch, "demo") is True
-    assert _toggle_value(monkeypatch, "openai_compat") is False
-    assert _toggle_value(monkeypatch, "anthropic") is False
+    for provider in ("openai_compat", "anthropic", "groq", "gemini"):
+        assert _toggle_value(monkeypatch, provider) is False, provider
+
+
+def _sidebar_text(monkeypatch, **env):
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    return " | ".join(m.value for m in at.sidebar.markdown)
+
+
+def test_sidebar_shows_the_hosted_models_default_not_the_local_one(monkeypatch):
+    text = _sidebar_text(monkeypatch, CONSULTAI_PROVIDER="groq")
+    assert "llama-3.3-70b-versatile" in text and "qwen2.5" not in text
+
+
+def test_sidebar_says_when_a_required_model_name_is_missing(monkeypatch):
+    assert "not set" in _sidebar_text(monkeypatch, CONSULTAI_PROVIDER="gemini")
+
+
+def test_an_empty_provider_setting_means_demo_mode_too(monkeypatch):
+    assert _toggle_value(monkeypatch, "") is True

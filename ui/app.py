@@ -1,13 +1,12 @@
 """Streamlit screen:  streamlit run ui/app.py"""
 import asyncio
-import os
 import time
 
 import streamlit as st
 
 from consultai.agents import stream
 from consultai.demo_llm import DemoLLM
-from consultai.llm import get_llm
+from consultai.llm import active_model, get_llm, provider_name
 
 st.set_page_config(page_title="ConsultAI proposal assistant", page_icon=None, layout="wide")
 st.title("ConsultAI proposal assistant")
@@ -23,9 +22,9 @@ STEPS = {"analyst": "Analyst: reading the request", "research": "Research: searc
          "writer": "Writer: drafting the proposal", "reviewer": "Reviewer: checking the draft", "finish": "Saving the draft"}
 
 with st.sidebar:
-    demo = st.toggle("Demo mode (no model needed)", value=os.getenv("CONSULTAI_PROVIDER", "demo") == "demo",
+    demo = st.toggle("Demo mode (no model needed)", value=provider_name() == "demo",
                      help="Uses fixed sample text instead of a model, to demonstrate the interface. Turn off to use the model set by CONSULTAI_PROVIDER in .env.")
-    st.write("Model:", "demo stand-in" if demo else os.getenv("CONSULTAI_MODEL", "qwen2.5:14b"))
+    st.write("Model:", "demo stand-in" if demo else (active_model() or "not set (set CONSULTAI_MODEL in .env)"))
     pick = st.selectbox("Try an example", ["(type your own)"] + list(EXAMPLES))
 
 text = st.text_area("Client request", value=EXAMPLES.get(pick, ""), height=120, placeholder="Describe what the client wants...")

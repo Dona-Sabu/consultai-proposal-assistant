@@ -230,3 +230,6 @@ drafts/
 
 # Scores from the stand-in model are not meaningful; keep them local
 eval/results/demo-*
+# Incomplete or failed real-model runs are not results
+eval/results/*.partial.json
+eval/results/*.not-meaningful.json

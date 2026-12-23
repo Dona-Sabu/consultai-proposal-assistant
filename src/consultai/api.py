@@ -55,7 +55,7 @@ async def draft(body: DraftRequest, llm: LLM = Depends(model)) -> DraftResponse:
     try:
         state = await run(body.request, llm)
     except PROVIDER_ERRORS as err:
-        raise HTTPException(status_code=502, detail=f"Could not reach the model: {err!r}") from err
+        raise HTTPException(status_code=502, detail=f"Could not reach the model: {type(err).__name__}: {err}") from err
     except ToolError as err:  # a tool failed (for example the drafts folder is not writable)
         raise HTTPException(status_code=500, detail=str(err)) from err
     except ValueError as err:  # the model's reply could not be read
