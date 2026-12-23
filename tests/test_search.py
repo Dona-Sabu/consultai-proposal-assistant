@@ -22,7 +22,7 @@ CASES = [
     ("reduce missed patient appointments", "cs-009"),
     ("put government services online for residents", "cs-010"),
     ("monitor factory machines for downtime", "cs-011"),
-    ("what do we charge per day for an architect", "rc-2025"),
+    ("what do we charge per day for an architect", "rc-2026"),
     ("what usually goes wrong with data in projects", "ll-001"),
 ]
 

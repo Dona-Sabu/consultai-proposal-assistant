@@ -24,7 +24,11 @@ def search_case_studies(question: str, industry: str | None = None, k: int = 3) 
 
 @mcp.tool()
 def get_rate_card() -> dict:
-    """Get the 2025 daily rates per role plus discount and contingency rules."""
+    """Get the daily rates per role, the discount and contingency rules, and the card's validity.
+
+    status is current, expired or not_yet_valid. When it is not current the result has a
+    warning, and any rates quoted must be described as indicative only.
+    """
     return tools.get_rate_card()
 
 

@@ -24,9 +24,10 @@ Three of the five steps call a language model. The other two are deterministic c
 - Model output can be wrong, so the Reviewer also runs **deterministic checks** that do not depend on output quality:
   - it cites at least one past project;
   - every cited source appears in the search results;
-  - a retired service is never offered;
+  - a deprecated service is never offered;
   - a failed project is used only as a lesson, never as a success;
-  - if nothing matched, the draft says "No similar past project found".
+  - if nothing matched, the draft says "No similar past project found";
+  - if the rate card is expired or not yet valid, any rates quoted are marked as indicative only.
 
 ### MCP server
 
@@ -39,6 +40,10 @@ The steps do not read files directly. They call an [MCP](https://modelcontextpro
 | `save_draft` | Writes the finished proposal to a file, with a safe file name. |
 
 Because MCP is a standard protocol, any MCP-capable client can use these tools. A test starts the server as a separate process and calls it through an MCP client.
+
+### Rate card validity
+
+The rate card header carries `valid_from` and `valid_until` dates, which are the only place the validity period is stated. `get_rate_card` compares them with today's date and returns `status` as `current`, `expired` or `not_yet_valid`, with a warning when it is not current. The Writer is instructed to describe such rates as indicative only, and the Reviewer flags a draft that quotes them without saying so.
 
 ### Knowledge base
 
@@ -97,7 +102,6 @@ The interface and the API start in **demo mode** (`CONSULTAI_PROVIDER=demo`, the
 - A real-model evaluation run (see above).
 - Queue and background worker, a database for draft history, login and roles, tracing and cost tracking.
 - The model does not choose tools itself. The Research step always runs the same searches. A mode where the Writer asks for extra searches is a possible next step.
-- The rate card is dated 2025 and is not checked for expiry.
 - The container is tested in demo mode only.
 
 ## Project layout

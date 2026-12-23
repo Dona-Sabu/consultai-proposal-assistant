@@ -7,7 +7,7 @@ from consultai.api import app, model
 from fakes import FakeLLM
 
 ANALYST = {"vague": False, "questions": [], "requirements": ["Move 40 reports"], "industry": "banking"}
-GOOD = "## Understanding\nLike [cs-001]. Risk: approvals took 5 extra weeks [cs-001].\n[rc-2025]"
+GOOD = "## Understanding\nLike [cs-001]. Risk: approvals took 5 extra weeks [cs-001].\n[rc-2026]"
 REQ = {"request": "We want to move our bank's monthly regulatory reports to the cloud."}
 
 

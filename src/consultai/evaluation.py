@@ -24,12 +24,13 @@ from consultai import agents, tools
 from consultai.citations import LESSON_WORDS, body_lines_citing, cited_ids
 from consultai.llm import LLM
 from consultai.paths import ROOT
+from consultai.tools import RATE_CARD_ID
 
 REQUESTS_FILE = ROOT / "eval" / "requests.json"
 RESULTS_DIR = ROOT / "eval" / "results"
 
 NOTES_HEADING = "## Reviewer notes (unresolved)"
-RATE_CARD = "rc-2025"
+RATE_CARD = RATE_CARD_ID
 
 
 def use_demo(demo_flag: bool, provider: str | None) -> bool:

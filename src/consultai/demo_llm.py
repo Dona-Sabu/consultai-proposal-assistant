@@ -32,10 +32,17 @@ class DemoLLM:
             first = found.group(1) if found else None
             if not first:
                 return "No similar past project found. A discovery phase is recommended before any estimate."
+            notice = ""
+            status = re.search(r'"status": "(expired|not_yet_valid)"', user)
+            if status:
+                until = re.search(r'"valid_until": "([\d-]+)"', user)
+                notice = (f" The rate card expired on {until.group(1) if until else 'its end date'}; these rates are indicative only."
+                          if status.group(1) == "expired"
+                          else " The rate card is not yet valid; these rates are indicative only.")
             return (f"> **DEMO MODE: fixed sample text, not written by a real model.**\n\n"
                     f"## Understanding\nThe request resembles past work [{first}].\n\n"
                     f"## Proposed approach\nAssess, design, migrate in waves, run in parallel [{first}].\n\n"
-                    f"## Team and effort\nRates from the 2025 rate card [rc-2025], plus 15% contingency.\n\n"
+                    f"## Team and effort\nRates from the rate card [rc-2026], plus 15% contingency.{notice}\n\n"
                     f"## Risks\nApprovals and data quality can delay the plan [{first}].\n\n"
-                    f"## Sources\n[{first}] [rc-2025]")
+                    f"## Sources\n[{first}] [rc-2026]")
         return json.dumps({"issues": []})

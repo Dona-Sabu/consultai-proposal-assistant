@@ -13,7 +13,7 @@ def draft(text, matches=FOUND, status="draft"):
     return {"status": status, "questions": [], "draft": text, "matches": matches, "approved": True}
 
 
-GOOD = "Like [cs-001]. Rates [rc-2025] with 15% contingency."
+GOOD = "Like [cs-001]. Rates [rc-2026] with 15% contingency."
 
 
 def test_perfect_draft_passes_everything():
@@ -23,8 +23,8 @@ def test_perfect_draft_passes_everything():
 
 @pytest.mark.parametrize("text,failing", [
     ("We will do it well.", "cites_a_source"),
-    ("Like [cs-002]. [rc-2025] contingency.", "cites_expected_source"),
-    ("Like [cs-001] and [cs-999]. [rc-2025] contingency.", "cites_only_real_sources"),
+    ("Like [cs-002]. [rc-2026] contingency.", "cites_expected_source"),
+    ("Like [cs-001] and [cs-999]. [rc-2026] contingency.", "cites_only_real_sources"),
     ("Like [cs-001].", "uses_rate_card_and_contingency"),
 ])
 def test_each_check_catches_its_own_failure(text, failing):

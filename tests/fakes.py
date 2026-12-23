@@ -23,7 +23,7 @@ class RoleLLM:
     A reply that is an Exception is raised instead of returned.
     """
 
-    def __init__(self, analyst, writer="Like [cs-001]. Risk: delays [cs-001]. [rc-2025] contingency.",
+    def __init__(self, analyst, writer="Like [cs-001]. Risk: delays [cs-001]. [rc-2026] contingency.",
                  reviewer='{"issues": []}'):
         self.replies = {"ANALYST": analyst, "WRITER": writer, "REVIEWER": reviewer}
         self.calls = []

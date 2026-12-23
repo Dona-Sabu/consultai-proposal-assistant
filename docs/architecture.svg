@@ -136,7 +136,7 @@
   <text x="512" y="733" font-size="13" fill="#1B2430">vector search (Chroma)</text>
 
   <!-- Knowledge base -->
-  <rect x="330" y="750" width="480" height="185" rx="12" fill="#FFFFFF" stroke="#5B6573" stroke-width="2"/>
+  <rect x="330" y="750" width="480" height="200" rx="12" fill="#FFFFFF" stroke="#5B6573" stroke-width="2"/>
   <text x="350" y="780" font-size="17" font-weight="700" fill="#1B2430">Knowledge base: 15 synthetic documents</text>
   <text x="350" y="808" font-size="14" fill="#1B2430">• 11 case studies, including a failed,</text>
   <text x="350" y="830" font-size="14" fill="#1B2430">   a partial and a late project</text>
@@ -145,7 +145,7 @@
   <text x="350" y="912" font-size="13" fill="#4A5563">Split into 23 chunks; semantic search.</text>
 
   <!-- Reviewer rules -->
-  <rect x="840" y="750" width="500" height="185" rx="12" fill="#FDECEC" stroke="#B3402F" stroke-width="2"/>
+  <rect x="840" y="750" width="500" height="200" rx="12" fill="#FDECEC" stroke="#B3402F" stroke-width="2"/>
   <text x="860" y="780" font-size="17" font-weight="700" fill="#1B2430">Reviewer rule checks (deterministic code)</text>
   <text x="860" y="802" font-size="13" fill="#4A5563">Independent of model output quality:</text>
   <text x="860" y="828" font-size="14" fill="#1B2430">• Cites at least one past project</text>
@@ -153,6 +153,7 @@
   <text x="860" y="872" font-size="14" fill="#1B2430">• A deprecated service is never offered</text>
   <text x="860" y="894" font-size="14" fill="#1B2430">• A failed project is used only as a lesson</text>
   <text x="860" y="916" font-size="14" fill="#1B2430">• States “No similar past project found” if none</text>
+  <text x="860" y="938" font-size="14" fill="#1B2430">• Rates from an expired card are marked indicative</text>
 
   <!-- Footer -->
   <text x="60" y="972" font-size="13" fill="#4A5563">All data is synthetic. Demo mode shows fixed sample text, not real model output.</text>

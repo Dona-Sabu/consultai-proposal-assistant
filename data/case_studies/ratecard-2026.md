@@ -1,12 +1,13 @@
 ---
-id: rc-2025
-title: Standard rate card 2025
+id: rc-2026
+title: Standard rate card 2026
 type: rate_card
 industry: all
-year: 2025
-status: current
+year: 2026
+valid_from: 2026-01-01
+valid_until: 2027-12-31
 ---
-# Standard rate card 2025 (synthetic figures for demonstration)
+# Standard rate card 2026 (synthetic figures for demonstration)
 
 All rates are in US dollars per person-day. The figures are synthetic and used for demonstration only.
 
@@ -25,4 +26,3 @@ All rates are in US dollars per person-day. The figures are synthetic and used f
 - A discount of up to 8 percent can be offered for engagements over 1,500 person-days.
 - A contingency of 10 to 15 percent should be included in every estimate. Use 15 percent when data quality is unknown or the client has not named a product owner.
 - Travel and cloud hosting costs are charged separately at cost.
-- Rates are valid until 31 December 2025.

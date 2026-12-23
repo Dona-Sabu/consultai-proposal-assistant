@@ -15,7 +15,7 @@ from fakes import FakeLLM
 
 REQ = "We want to move our bank's monthly regulatory reports to the cloud."
 ANALYST = {"vague": False, "questions": [], "requirements": ["Move 40 reports"], "industry": "banking"}
-GOOD_DRAFT = "## Understanding\nLike [cs-001]. Risk: approvals delayed the plan [cs-001].\n[rc-2025] with contingency."
+GOOD_DRAFT = "## Understanding\nLike [cs-001]. Risk: approvals delayed the plan [cs-001].\n[rc-2026] with contingency."
 
 
 @pytest.fixture(autouse=True)
@@ -69,7 +69,7 @@ async def test_b_writer_gets_the_full_project_text_not_a_300_character_cut():
 
 # ---------------------------------------------------------------- Bug C
 LESSON_WITH_SOURCES = ("## Risks\nLesson: scope grew and the project was stopped [cs-004].\n\n"
-                       "## Sources\n[cs-004] [rc-2025]")
+                       "## Sources\n[cs-004] [rc-2026]")
 MATCHES_FAILED = [{"doc_id": "cs-004", "status": "stopped", "outcome": "failed"}]
 
 
@@ -166,7 +166,7 @@ def test_f_a_failed_project_hidden_inside_a_group_is_caught():
 
 def test_f_eval_scorer_understands_grouped_and_parenthetical_citations():
     item = {"id": "t", "kind": "match", "expected_any": ["cs-001"], "needs_rates": True}
-    draft = "Like (cs-001). Rates [rc-2025, cs-001] with contingency."
+    draft = "Like (cs-001). Rates [rc-2026, cs-001] with contingency."
     result = {"status": "draft", "questions": [], "draft": draft,
               "matches": [{"doc_id": "cs-001", "status": "completed", "outcome": "success"}], "approved": True}
     checks = score(item, result)

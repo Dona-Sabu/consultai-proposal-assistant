@@ -66,7 +66,7 @@ if st.button("Create draft", type="primary", disabled=len(text.strip()) < 10):
             st.success("Approved") if final["approved"] else st.warning("Needs human review")
             st.subheader("Sources used")
             for m in final["matches"] or []:
-                st.write(f"**{m['doc_id']}**  {m['title']}  \nscore {m['score']}  ({m['status']})")
+                st.write(f"**{m['doc_id']}**  {m['title']}  \nscore {m['score']}  ({m['status'] or 'n/a'})")
             if not final["matches"]:
                 st.write("No similar past project found.")
             st.caption(f"Saved as {final['saved_file']}")

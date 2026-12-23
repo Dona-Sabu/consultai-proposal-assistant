@@ -24,13 +24,13 @@ async def test_call_tool_raises_a_tool_error_naming_the_tool(unwritable_drafts):
 
 
 async def test_the_run_stops_with_a_tool_error_not_a_json_error(unwritable_drafts):
-    llm = FakeLLM(ANALYST, ["Like [cs-001]. [rc-2025] contingency. Risk: delays [cs-001]."], [[]])
+    llm = FakeLLM(ANALYST, ["Like [cs-001]. [rc-2026] contingency. Risk: delays [cs-001]."], [[]])
     with pytest.raises(ToolError):
         await run(REQ, llm)
 
 
 async def test_api_reports_a_tool_failure_as_500_with_the_tool_name(unwritable_drafts):
-    llm = FakeLLM(ANALYST, ["Like [cs-001]. [rc-2025] contingency. Risk: delays [cs-001]."], [[]])
+    llm = FakeLLM(ANALYST, ["Like [cs-001]. [rc-2026] contingency. Risk: delays [cs-001]."], [[]])
     app.dependency_overrides[model] = lambda: llm
     try:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
