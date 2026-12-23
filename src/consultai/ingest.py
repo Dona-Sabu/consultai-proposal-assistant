@@ -1,11 +1,21 @@
 """Read the synthetic documents and cut them into small searchable pieces."""
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "case_studies"
 MAX_CHARS = 900  # a piece is at most about this long
+
+
+def data_fingerprint(data_dir: Path | None = None) -> str:
+    """A short code that changes whenever a document is added, removed or edited."""
+    data_dir = data_dir or DATA_DIR
+    digest = hashlib.sha256()
+    for path in sorted(data_dir.glob("*.md")):
+        digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()[:16]
 
 
 def parse_document(path: Path) -> tuple[dict, str]:
@@ -37,8 +47,9 @@ def split_body(body: str, max_chars: int = MAX_CHARS) -> list[str]:
     return pieces
 
 
-def load_chunks(data_dir: Path = DATA_DIR) -> list[dict]:
+def load_chunks(data_dir: Path | None = None) -> list[dict]:
     """Return every piece with an id, the text to search and its source info."""
+    data_dir = data_dir or DATA_DIR  # read at call time so tests can point at another folder
     chunks: list[dict] = []
     for path in sorted(data_dir.glob("*.md")):
         meta, body = parse_document(path)

@@ -15,3 +15,23 @@ class FakeLLM:
         if role == "WRITER":
             return self.writer_drafts.pop(0)
         return json.dumps({"issues": self.reviewer_issues.pop(0)})
+
+
+class RoleLLM:
+    """Replies per role with RAW strings, so tests can send messy model output.
+
+    A reply that is an Exception is raised instead of returned.
+    """
+
+    def __init__(self, analyst, writer="Like [cs-001]. Risk: delays [cs-001]. [rc-2025] contingency.",
+                 reviewer='{"issues": []}'):
+        self.replies = {"ANALYST": analyst, "WRITER": writer, "REVIEWER": reviewer}
+        self.calls = []
+
+    async def complete(self, system, user):
+        role = system.split()[0].split(":")[1].strip(".")
+        self.calls.append(role)
+        reply = self.replies[role]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply

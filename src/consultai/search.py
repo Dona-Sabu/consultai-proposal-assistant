@@ -5,22 +5,29 @@ from pathlib import Path
 
 import chromadb
 
-from consultai.ingest import DATA_DIR, load_chunks, parse_document
+from consultai import ingest
 
 DB_DIR = Path(__file__).resolve().parents[2] / ".chroma"
 COLLECTION = "case_studies"
 
 
-def _collection(db_dir: Path | None = None):
+def _fresh_collection(db_dir: Path | None = None):
+    """Open the index, rebuilding it first if it is missing or the documents have changed."""
     client = chromadb.PersistentClient(path=str(db_dir or DB_DIR))
-    # cosine = compare by direction of the meaning-numbers, not their size
-    return client.get_or_create_collection(COLLECTION, metadata={"hnsw:space": "cosine"})
+    try:
+        col = client.get_collection(COLLECTION)
+        if (col.metadata or {}).get("data_hash") == ingest.data_fingerprint() and col.count() > 0:
+            return col
+    except Exception:  # no index yet
+        pass
+    build_index(db_dir)
+    return client.get_collection(COLLECTION)
 
 
 def _full_text(meta: dict, fallback: str) -> str:
     """The whole document, not just the matching piece (effort and team sit in other pieces)."""
     try:
-        return parse_document(DATA_DIR / meta["file"])[1]
+        return ingest.parse_document(ingest.DATA_DIR / meta["file"])[1]
     except OSError:  # file removed since the index was built
         return fallback
 
@@ -32,8 +39,9 @@ def build_index(db_dir: Path | None = None) -> int:
         client.delete_collection(COLLECTION)
     except Exception:
         pass
-    col = client.create_collection(COLLECTION, metadata={"hnsw:space": "cosine"})
-    chunks = load_chunks()
+    # cosine = compare by direction of the meaning-numbers, not their size
+    col = client.create_collection(COLLECTION, metadata={"hnsw:space": "cosine", "data_hash": ingest.data_fingerprint()})
+    chunks = ingest.load_chunks()
     col.add(
         ids=[c["id"] for c in chunks],
         documents=[c["text"] for c in chunks],
@@ -54,10 +62,7 @@ def search(
     Several pieces can come from one document, so we keep only the best piece
     per document. Deprecated services are hidden unless asked for.
     """
-    col = _collection(db_dir)
-    if col.count() == 0:  # fresh clone: no index yet, so build it once
-        build_index(db_dir)
-        col = _collection(db_dir)
+    col = _fresh_collection(db_dir)
     where: dict | None = None
     clauses = []
     if industry:

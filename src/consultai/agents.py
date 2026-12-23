@@ -8,7 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from mcp import Client
 
 from consultai.citations import LESSON_WORDS, body_lines_citing, cited_ids
-from consultai.llm import LLM, as_bool, extract_json
+from consultai.llm import LLM, as_bool, as_list, extract_json
 from consultai.mcp_server import mcp as mcp_server
 
 MAX_REVISIONS = 1
@@ -93,9 +93,10 @@ def _projects_for_prompt(matches: list[dict]) -> str:
 def build_graph(llm: LLM, tools=call_tool):
     async def analyst(state: State) -> State:
         out = extract_json(await llm.complete(ANALYST, state["request"]))
-        industry = out.get("industry") if out.get("industry") in INDUSTRIES else None
-        return {"vague": as_bool(out.get("vague")), "questions": out.get("questions", []),
-                "requirements": out.get("requirements", []), "industry": industry, "drafts": 0}
+        raw = out.get("industry")
+        industry = raw.strip().lower() if isinstance(raw, str) and raw.strip().lower() in INDUSTRIES else None
+        return {"vague": as_bool(out.get("vague")), "questions": as_list(out.get("questions")),
+                "requirements": as_list(out.get("requirements")), "industry": industry, "drafts": 0}
 
     async def research(state: State) -> State:
         found = await tools("search_case_studies", {"question": state["request"], "industry": state.get("industry")})
@@ -115,8 +116,9 @@ def build_graph(llm: LLM, tools=call_tool):
     async def reviewer(state: State) -> State:
         issues = check_draft(state["draft"], state["matches"])
         prompt = "REQUIREMENTS:\n- " + "\n- ".join(state["requirements"]) + f"\n\nDRAFT:\n{state['draft']}"
+        reply = await llm.complete(REVIEWER, prompt)  # a failing model call must surface, not be swallowed
         try:
-            issues += [str(i) for i in extract_json(await llm.complete(REVIEWER, prompt)).get("issues", [])]
+            issues += as_list(extract_json(reply).get("issues"))
         except ValueError:
             pass  # chatty reply with no JSON ("Looks good!"): the rule checks above still apply
         return {"issues": issues}

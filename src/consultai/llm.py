@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from typing import Protocol
 
 import anthropic
@@ -39,7 +38,11 @@ class OpenAICompatLLM:
         async with httpx.AsyncClient(timeout=self.timeout) as http:
             resp = await http.post(self.url, json=body, headers={"Authorization": f"Bearer {self.api_key}"})
             resp.raise_for_status()
-            return resp.json()["choices"][0]["message"]["content"]
+        try:
+            data = resp.json()
+            return data["choices"][0]["message"]["content"] or ""  # null content = empty text
+        except (ValueError, KeyError, IndexError, TypeError) as err:
+            raise ValueError(f"unexpected reply from model server: {resp.text[:200]!r}") from err
 
 
 class AnthropicLLM:
@@ -77,9 +80,74 @@ def as_bool(value) -> bool:
     return bool(value)
 
 
+def as_list(value) -> list[str]:
+    """Read a list of strings from model output that may be null, one string, or mixed types."""
+    if value is None:
+        return []
+    items = value if isinstance(value, (list, tuple)) else [value]
+    return [str(i).strip() for i in items if i is not None and str(i).strip()]
+
+
+def _balanced_end(text: str, start: int) -> int | None:
+    """Index of the } that closes the { at `start`, ignoring braces inside strings. None if never closed."""
+    depth, in_string, escaped = 0, False, False
+    for i in range(start, len(text)):
+        ch = text[i]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+    return None
+
+
+def _drop_trailing_commas(text: str) -> str:
+    """Remove a comma that sits right before } or ], but never touch text inside strings."""
+    out, in_string, escaped = [], False, False
+    for i, ch in enumerate(text):
+        if in_string:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch == "," and text[i + 1 :].lstrip()[:1] in ("}", "]"):
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
 def extract_json(text: str) -> dict:
-    """Models often wrap JSON in prose or code fences; pull out the first object."""
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end <= start:
-        raise ValueError(f"no JSON object in model reply: {text[:120]!r}")
-    return json.loads(re.sub(r",\s*([}\]])", r"\1", text[start : end + 1]))
+    """Models wrap JSON in prose or code fences; return the first object that parses.
+
+    Curly words in the prose ({like this}) are skipped. A reply cut off before its
+    closing brace is an error, not a reason to return some inner fragment.
+    """
+    pos = text.find("{")
+    while pos != -1:
+        end = _balanced_end(text, pos)
+        if end is None:
+            break  # the object was never closed: truncated reply
+        span = text[pos : end + 1]
+        for candidate in (span, _drop_trailing_commas(span)):
+            try:
+                return json.loads(candidate)
+            except ValueError:
+                continue
+        pos = text.find("{", end + 1)
+    raise ValueError(f"no JSON object in model reply: {text[:120]!r}")
