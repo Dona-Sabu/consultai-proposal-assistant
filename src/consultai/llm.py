@@ -1,0 +1,74 @@
+"""One small interface for 'ask a model a question', with swappable backends.
+
+Pick the backend in .env with CONSULTAI_PROVIDER:
+  openai_compat  any server that speaks the OpenAI chat format (Ollama, vLLM, ...)
+  anthropic      the Claude API
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from typing import Protocol
+
+import httpx
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+class LLM(Protocol):
+    async def complete(self, system: str, user: str) -> str: ...
+
+
+class OpenAICompatLLM:
+    def __init__(self, base_url: str, model: str, api_key: str = "not-needed", timeout: float = 180):
+        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.model, self.api_key, self.timeout = model, api_key, timeout
+
+    async def complete(self, system: str, user: str) -> str:
+        body = {
+            "model": self.model,
+            "temperature": 0.2,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+        async with httpx.AsyncClient(timeout=self.timeout) as http:
+            resp = await http.post(self.url, json=body, headers={"Authorization": f"Bearer {self.api_key}"})
+            resp.raise_for_status()
+            return resp.json()["choices"][0]["message"]["content"]
+
+
+class AnthropicLLM:
+    def __init__(self, model: str, api_key: str):
+        from anthropic import AsyncAnthropic
+
+        self.client, self.model = AsyncAnthropic(api_key=api_key), model
+
+    async def complete(self, system: str, user: str) -> str:
+        msg = await self.client.messages.create(
+            model=self.model, max_tokens=2000, temperature=0.2, system=system,
+            messages=[{"role": "user", "content": user}],
+        )
+        return "".join(b.text for b in msg.content if b.type == "text")
+
+
+def get_llm() -> LLM:
+    provider = os.getenv("CONSULTAI_PROVIDER", "openai_compat")
+    model = os.getenv("CONSULTAI_MODEL", "qwen2.5:14b")
+    if provider == "anthropic":
+        key = os.getenv("ANTHROPIC_API_KEY")
+        if not key:
+            raise RuntimeError("CONSULTAI_PROVIDER=anthropic but ANTHROPIC_API_KEY is not set")
+        return AnthropicLLM(model, key)
+    if provider == "openai_compat":
+        return OpenAICompatLLM(os.getenv("CONSULTAI_BASE_URL", "http://localhost:11434/v1"), model,
+                               os.getenv("CONSULTAI_API_KEY", "not-needed"))
+    raise RuntimeError(f"Unknown CONSULTAI_PROVIDER: {provider}")
+
+
+def extract_json(text: str) -> dict:
+    """Models often wrap JSON in prose or code fences; pull out the first object."""
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end <= start:
+        raise ValueError(f"no JSON object in model reply: {text[:120]!r}")
+    return json.loads(re.sub(r",\s*([}\]])", r"\1", text[start : end + 1]))

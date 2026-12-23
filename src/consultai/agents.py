@@ -1,0 +1,147 @@
+"""Analyst -> Research -> Writer -> Reviewer (-> Writer once) -> Finish, wired with LangGraph."""
+from __future__ import annotations
+
+import json
+import re
+from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from mcp import Client
+
+from consultai.llm import LLM, extract_json
+from consultai.mcp_server import mcp as mcp_server
+
+MAX_REVISIONS = 1
+INDUSTRIES = {"banking", "retail", "telecom", "insurance", "healthcare", "public_sector", "manufacturing"}
+CITE = re.compile(r"\[((?:cs|svc|rc|ll)-\d+)\]")
+RISKY_WORDS = re.compile(r"fail|stopp|lesson|risk|avoid|late|delay|partial", re.I)
+
+ANALYST = """ROLE:ANALYST. You read a client request for a consulting proposal.
+Reply with JSON only: {"vague": bool, "questions": [str], "requirements": [str], "industry": str|null}.
+vague=true when the request does not say what the client wants done (then give 2-4 questions).
+Otherwise list 3-6 concrete requirements. industry is one of: banking, retail, telecom, insurance, healthcare, public_sector, manufacturing, or null."""
+
+WRITER = """ROLE:WRITER. You write a proposal draft in markdown for a consultant.
+Rules: use ONLY the matches and rates given. Cite every claim about past work as [id], e.g. [cs-001].
+Never invent projects, numbers or ids. Never present a failed or stopped project as a success;
+mention it only as a lesson or risk. Never propose a deprecated service.
+If there are no matches, say "No similar past project found" and keep the draft short.
+Sections: Understanding, Proposed approach, Team and effort (use the rate card; add contingency), Risks, Sources."""
+
+REVIEWER = """ROLE:REVIEWER. Check a proposal draft against the client requirements.
+Reply with JSON only: {"issues": [str]}. List a requirement that the draft does not address, or a claim
+that looks unsupported. Return {"issues": []} if the draft is fine."""
+
+
+class State(TypedDict, total=False):
+    request: str
+    vague: bool
+    questions: list[str]
+    requirements: list[str]
+    industry: str | None
+    matches: list[dict]
+    rates: dict
+    draft: str
+    issues: list[str]
+    drafts: int
+    approved: bool
+    saved_file: str
+
+
+async def call_tool(name: str, args: dict) -> dict:
+    """Call one of our MCP tools (the server runs in-process, same protocol as stdio)."""
+    async with Client(mcp_server) as client:
+        result = await client.call_tool(name, args)
+    if getattr(result, "structured_content", None):
+        return result.structured_content
+    return json.loads(result.content[0].text)
+
+
+def check_draft(draft: str, matches: list[dict]) -> list[str]:
+    """Rule checks that do not depend on the model being smart."""
+    issues: list[str] = []
+    by_id = {m["doc_id"]: m for m in matches}
+    cited = CITE.findall(draft)
+    if not matches:
+        if "no similar" not in draft.lower():
+            issues.append("No past project matched, but the draft does not say 'No similar past project found'.")
+        if cited:
+            issues.append(f"Draft cites {sorted(set(cited))} although no past project matched.")
+        return issues
+    if not cited:
+        issues.append("The draft cites no sources. Cite past projects as [id].")
+    for doc_id in sorted(set(cited)):
+        if doc_id not in by_id and doc_id != "rc-2025":
+            issues.append(f"[{doc_id}] was not in the search results. Do not invent sources.")
+    for doc_id, m in by_id.items():
+        if m["status"] == "deprecated" and doc_id in cited:
+            issues.append(f"[{doc_id}] is a deprecated service and must not be proposed.")
+        if m["outcome"] in ("failed",) or m["status"] == "stopped":
+            for line in draft.splitlines():
+                if f"[{doc_id}]" in line and not RISKY_WORDS.search(line):
+                    issues.append(f"[{doc_id}] is a failed project but is cited without saying so. Use it as a lesson or risk.")
+                    break
+    return issues
+
+
+def build_graph(llm: LLM, tools=call_tool):
+    async def analyst(state: State) -> State:
+        out = extract_json(await llm.complete(ANALYST, state["request"]))
+        industry = out.get("industry") if out.get("industry") in INDUSTRIES else None
+        return {"vague": bool(out.get("vague")), "questions": out.get("questions", []),
+                "requirements": out.get("requirements", []), "industry": industry, "drafts": 0}
+
+    async def research(state: State) -> State:
+        found = await tools("search_case_studies", {"question": state["request"], "industry": state.get("industry")})
+        if not found["matches"] and state.get("industry"):  # retry without the industry filter
+            found = await tools("search_case_studies", {"question": state["request"]})
+        return {"matches": found["matches"], "rates": await tools("get_rate_card", {})}
+
+    async def writer(state: State) -> State:
+        prompt = (f"CLIENT REQUEST:\n{state['request']}\n\nREQUIREMENTS:\n- " + "\n- ".join(state["requirements"])
+                  + f"\n\nMATCHES (json):\n{json.dumps(state['matches'], indent=1)}"
+                  + f"\n\nRATE CARD (json):\n{json.dumps(state['rates'], indent=1)}")
+        if state.get("issues"):
+            prompt += f"\n\nPREVIOUS DRAFT:\n{state['draft']}\n\nFIX THESE ISSUES:\n- " + "\n- ".join(state["issues"])
+        draft = (await llm.complete(WRITER, prompt)).strip()
+        return {"draft": draft, "drafts": state["drafts"] + 1}
+
+    async def reviewer(state: State) -> State:
+        issues = check_draft(state["draft"], state["matches"])
+        prompt = "REQUIREMENTS:\n- " + "\n- ".join(state["requirements"]) + f"\n\nDRAFT:\n{state['draft']}"
+        try:
+            issues += [str(i) for i in extract_json(await llm.complete(REVIEWER, prompt)).get("issues", [])]
+        except ValueError:
+            issues.append("Reviewer model gave an unreadable reply; only rule checks were applied.")
+        return {"issues": issues}
+
+    async def finish(state: State) -> State:
+        draft, approved = state["draft"], not state["issues"]
+        if not approved:  # never hide problems: attach the reviewer's notes
+            draft += "\n\n## Reviewer notes (unresolved)\n" + "\n".join(f"- {i}" for i in state["issues"])
+        title = "Proposal draft: " + state["request"].strip().splitlines()[0][:60]
+        saved = await tools("save_draft", {"title": title, "content": draft})
+        return {"draft": draft, "approved": approved, "saved_file": saved["file"]}
+
+    def after_analyst(state: State) -> str:
+        return "stop" if state["vague"] else "research"
+
+    def after_review(state: State) -> str:
+        # drafts counts the Writer's attempts: 1 = first draft. Allow MAX_REVISIONS rewrites.
+        return "revise" if state["issues"] and state["drafts"] <= MAX_REVISIONS else "finish"
+
+    g = StateGraph(State)
+    for name, fn in [("analyst", analyst), ("research", research), ("writer", writer),
+                     ("reviewer", reviewer), ("finish", finish)]:
+        g.add_node(name, fn)
+    g.add_edge(START, "analyst")
+    g.add_conditional_edges("analyst", after_analyst, {"stop": END, "research": "research"})
+    g.add_edge("research", "writer")
+    g.add_edge("writer", "reviewer")
+    g.add_conditional_edges("reviewer", after_review, {"revise": "writer", "finish": "finish"})
+    g.add_edge("finish", END)
+    return g.compile()
+
+
+async def run(request: str, llm: LLM) -> State:
+    return await build_graph(llm).ainvoke({"request": request})
