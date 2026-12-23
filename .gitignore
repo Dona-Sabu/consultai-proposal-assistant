@@ -227,3 +227,6 @@ __marimo__/
 
 # Saved proposal drafts (generated output)
 drafts/
+
+# Scores from the stand-in model are not meaningful; keep them local
+eval/results/demo-*
