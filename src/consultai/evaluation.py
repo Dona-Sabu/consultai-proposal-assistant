@@ -13,7 +13,6 @@ import argparse
 import asyncio
 import json
 import os
-import re
 import sys
 import tempfile
 import time
@@ -22,14 +21,13 @@ from pathlib import Path
 from typing import Callable
 
 from consultai import agents, tools
+from consultai.citations import LESSON_WORDS, body_lines_citing, cited_ids
 from consultai.llm import LLM
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUESTS_FILE = ROOT / "eval" / "requests.json"
 RESULTS_DIR = ROOT / "eval" / "results"
 
-CITE = re.compile(r"\[((?:cs|svc|rc|ll)-\d+)\]")
-LESSON_WORDS = re.compile(r"fail|stopp|lesson|risk|avoid|late|delay|partial|overran|over budget|did not|didn't", re.I)
 NOTES_HEADING = "## Reviewer notes (unresolved)"
 RATE_CARD = "rc-2025"
 
@@ -66,7 +64,7 @@ def score(expect: dict, result: dict) -> dict[str, bool]:
         return {n: False for n in names}  # no draft: nothing can pass by being vacuous
 
     draft = result["draft"]
-    cited = set(CITE.findall(draft))
+    cited = cited_ids(draft)
     found = {m["doc_id"] for m in result["matches"]}
     past = cited - {RATE_CARD}
     checks = {"produces_a_draft": True}
@@ -84,7 +82,7 @@ def score(expect: dict, result: dict) -> dict[str, bool]:
     if "avoids_forbidden_sources" in names:
         checks["avoids_forbidden_sources"] = not any(f in draft for f in expect["must_not_cite"])
     if "failed_project_used_as_lesson" in names:
-        lines = [ln for ln in draft.splitlines() if any(f"[{i}]" in ln for i in expect["lesson_only"])]
+        lines = [ln for i in expect["lesson_only"] for ln in body_lines_citing(draft, i)]
         checks["failed_project_used_as_lesson"] = all(LESSON_WORDS.search(ln) for ln in lines)
     if "uses_rate_card_and_contingency" in names:
         checks["uses_rate_card_and_contingency"] = RATE_CARD in cited and "contingency" in draft.lower()

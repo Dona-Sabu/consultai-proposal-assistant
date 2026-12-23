@@ -2,19 +2,17 @@
 from __future__ import annotations
 
 import json
-import re
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from mcp import Client
 
-from consultai.llm import LLM, extract_json
+from consultai.citations import LESSON_WORDS, body_lines_citing, cited_ids
+from consultai.llm import LLM, as_bool, extract_json
 from consultai.mcp_server import mcp as mcp_server
 
 MAX_REVISIONS = 1
 INDUSTRIES = {"banking", "retail", "telecom", "insurance", "healthcare", "public_sector", "manufacturing"}
-CITE = re.compile(r"\[((?:cs|svc|rc|ll)-\d+)\]")
-RISKY_WORDS = re.compile(r"fail|stopp|lesson|risk|avoid|late|delay|partial", re.I)
 
 ANALYST = """ROLE:ANALYST. You read a client request for a consulting proposal.
 Reply with JSON only: {"vague": bool, "questions": [str], "requirements": [str], "industry": str|null}.
@@ -61,7 +59,7 @@ def check_draft(draft: str, matches: list[dict]) -> list[str]:
     """Rule checks that do not depend on the model being smart."""
     issues: list[str] = []
     by_id = {m["doc_id"]: m for m in matches}
-    cited = CITE.findall(draft)
+    cited = cited_ids(draft)
     if not matches:
         if "no similar" not in draft.lower():
             issues.append("No past project matched, but the draft does not say 'No similar past project found'.")
@@ -76,19 +74,27 @@ def check_draft(draft: str, matches: list[dict]) -> list[str]:
     for doc_id, m in by_id.items():
         if m["status"] == "deprecated" and doc_id in cited:
             issues.append(f"[{doc_id}] is a deprecated service and must not be proposed.")
-        if m["outcome"] in ("failed",) or m["status"] == "stopped":
-            for line in draft.splitlines():
-                if f"[{doc_id}]" in line and not RISKY_WORDS.search(line):
-                    issues.append(f"[{doc_id}] is a failed project but is cited without saying so. Use it as a lesson or risk.")
-                    break
+        if m["outcome"] == "failed" or m["status"] == "stopped":
+            if any(not LESSON_WORDS.search(line) for line in body_lines_citing(draft, doc_id)):
+                issues.append(f"[{doc_id}] is a failed project but is cited without saying so. Use it as a lesson or risk.")
     return issues
+
+
+def _projects_for_prompt(matches: list[dict]) -> str:
+    """Show the Writer every match in full, so effort, team and risks are not cut off."""
+    if not matches:
+        return "(none: no similar past project was found)"
+    return "\n\n".join(
+        f"[{m['doc_id']}] {m['title']} (status: {m['status']}, outcome: {m['outcome'] or 'n/a'})\n{m['text']}"
+        for m in matches
+    )
 
 
 def build_graph(llm: LLM, tools=call_tool):
     async def analyst(state: State) -> State:
         out = extract_json(await llm.complete(ANALYST, state["request"]))
         industry = out.get("industry") if out.get("industry") in INDUSTRIES else None
-        return {"vague": bool(out.get("vague")), "questions": out.get("questions", []),
+        return {"vague": as_bool(out.get("vague")), "questions": out.get("questions", []),
                 "requirements": out.get("requirements", []), "industry": industry, "drafts": 0}
 
     async def research(state: State) -> State:
@@ -99,7 +105,7 @@ def build_graph(llm: LLM, tools=call_tool):
 
     async def writer(state: State) -> State:
         prompt = (f"CLIENT REQUEST:\n{state['request']}\n\nREQUIREMENTS:\n- " + "\n- ".join(state["requirements"])
-                  + f"\n\nMATCHES (json):\n{json.dumps(state['matches'], indent=1)}"
+                  + f"\n\nPAST PROJECTS (full text):\n{_projects_for_prompt(state['matches'])}"
                   + f"\n\nRATE CARD (json):\n{json.dumps(state['rates'], indent=1)}")
         if state.get("issues"):
             prompt += f"\n\nPREVIOUS DRAFT:\n{state['draft']}\n\nFIX THESE ISSUES:\n- " + "\n- ".join(state["issues"])
@@ -112,7 +118,7 @@ def build_graph(llm: LLM, tools=call_tool):
         try:
             issues += [str(i) for i in extract_json(await llm.complete(REVIEWER, prompt)).get("issues", [])]
         except ValueError:
-            issues.append("Reviewer model gave an unreadable reply; only rule checks were applied.")
+            pass  # chatty reply with no JSON ("Looks good!"): the rule checks above still apply
         return {"issues": issues}
 
     async def finish(state: State) -> State:

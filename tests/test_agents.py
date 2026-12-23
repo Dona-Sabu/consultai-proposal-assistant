@@ -1,9 +1,8 @@
 """Test the agent graph with a scripted fake model (no network, no key, no cost)."""
-import json
 
 import pytest
 
-from consultai import agents, tools
+from consultai import tools
 from consultai.agents import check_draft, run
 from fakes import FakeLLM
 

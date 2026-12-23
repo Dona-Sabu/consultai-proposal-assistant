@@ -5,7 +5,7 @@ from pathlib import Path
 
 import chromadb
 
-from consultai.ingest import load_chunks
+from consultai.ingest import DATA_DIR, load_chunks, parse_document
 
 DB_DIR = Path(__file__).resolve().parents[2] / ".chroma"
 COLLECTION = "case_studies"
@@ -15,6 +15,14 @@ def _collection(db_dir: Path | None = None):
     client = chromadb.PersistentClient(path=str(db_dir or DB_DIR))
     # cosine = compare by direction of the meaning-numbers, not their size
     return client.get_or_create_collection(COLLECTION, metadata={"hnsw:space": "cosine"})
+
+
+def _full_text(meta: dict, fallback: str) -> str:
+    """The whole document, not just the matching piece (effort and team sit in other pieces)."""
+    try:
+        return parse_document(DATA_DIR / meta["file"])[1]
+    except OSError:  # file removed since the index was built
+        return fallback
 
 
 def build_index(db_dir: Path | None = None) -> int:
@@ -75,7 +83,7 @@ def search(
             "status": meta["status"],
             "outcome": meta["outcome"],
             "score": round(1 - dist, 3),  # higher = closer match
-            "excerpt": doc[:300],
+            "text": _full_text(meta, doc),
         }
     return list(seen.values())[:k]
 

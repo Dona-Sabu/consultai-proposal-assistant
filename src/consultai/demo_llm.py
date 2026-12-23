@@ -6,6 +6,7 @@ so you can see how the screen, the agents and the reviewer steps behave.
 from __future__ import annotations
 
 import json
+import re
 
 VAGUE_WORDS = ("digital", "transform", "modernise", "modernize", "improve")
 
@@ -27,8 +28,8 @@ class DemoLLM:
                 "industry": industry,
             })
         if role == "WRITER":
-            ids = [w.strip("'\"") for w in user.split('"doc_id": "')[1:]]
-            first = ids[0].split('"')[0] if ids else None
+            found = re.search(r"^\[([a-z]+-\d+)\] .*\(status:", user, re.M)
+            first = found.group(1) if found else None
             if not first:
                 return "No similar past project found. A discovery phase is recommended before any estimate."
             return (f"> **DEMO MODE: fixed sample text, not written by a real model.**\n\n"

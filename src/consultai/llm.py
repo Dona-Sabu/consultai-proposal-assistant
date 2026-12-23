@@ -11,10 +11,14 @@ import os
 import re
 from typing import Protocol
 
+import anthropic
 import httpx
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# Errors that mean "the model could not be reached or refused us", from either backend.
+PROVIDER_ERRORS = (httpx.HTTPError, anthropic.APIError)
 
 
 class LLM(Protocol):
@@ -64,6 +68,13 @@ def get_llm() -> LLM:
         return OpenAICompatLLM(os.getenv("CONSULTAI_BASE_URL", "http://localhost:11434/v1"), model,
                                os.getenv("CONSULTAI_API_KEY", "not-needed"))
     raise RuntimeError(f"Unknown CONSULTAI_PROVIDER: {provider}")
+
+
+def as_bool(value) -> bool:
+    """Read a yes/no from model output. Models sometimes send the string "false"."""
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "yes", "y", "1"}
+    return bool(value)
 
 
 def extract_json(text: str) -> dict:
