@@ -1,0 +1,17 @@
+"""A scripted stand-in for the model, so tests need no network, key or cost."""
+import json
+
+
+class FakeLLM:
+    def __init__(self, analyst, writer_drafts, reviewer_issues):
+        self.analyst, self.writer_drafts, self.reviewer_issues = analyst, list(writer_drafts), list(reviewer_issues)
+        self.calls = []
+
+    async def complete(self, system, user):
+        role = system.split()[0].split(":")[1].strip(".")
+        self.calls.append(role)
+        if role == "ANALYST":
+            return json.dumps(self.analyst)
+        if role == "WRITER":
+            return self.writer_drafts.pop(0)
+        return json.dumps({"issues": self.reviewer_issues.pop(0)})

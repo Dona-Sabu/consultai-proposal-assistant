@@ -145,3 +145,10 @@ def build_graph(llm: LLM, tools=call_tool):
 
 async def run(request: str, llm: LLM) -> State:
     return await build_graph(llm).ainvoke({"request": request})
+
+
+async def stream(request: str, llm: LLM):
+    """Yield (step_name, state_update) as each agent finishes, for live progress."""
+    async for update in build_graph(llm).astream({"request": request}, stream_mode="updates"):
+        for node, data in update.items():
+            yield node, data

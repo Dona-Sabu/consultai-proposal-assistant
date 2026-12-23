@@ -5,23 +5,7 @@ import pytest
 
 from consultai import agents, tools
 from consultai.agents import check_draft, run
-
-
-class FakeLLM:
-    """Plays back prepared replies and records what each role was asked."""
-
-    def __init__(self, analyst, writer_drafts, reviewer_issues):
-        self.analyst, self.writer_drafts, self.reviewer_issues = analyst, list(writer_drafts), list(reviewer_issues)
-        self.calls = []
-
-    async def complete(self, system, user):
-        role = system.split()[0].split(":")[1].strip(".")
-        self.calls.append(role)
-        if role == "ANALYST":
-            return json.dumps(self.analyst)
-        if role == "WRITER":
-            return self.writer_drafts.pop(0)
-        return json.dumps({"issues": self.reviewer_issues.pop(0)})
+from fakes import FakeLLM
 
 
 GOOD_ANALYST = {"vague": False, "questions": [], "requirements": ["Move 40 reports", "Keep data in region"], "industry": "banking"}
