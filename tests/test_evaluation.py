@@ -117,3 +117,12 @@ def test_request_file_is_valid():
     assert len(ids) == len(set(ids)) >= 10
     assert {i["kind"] for i in items} == {"match", "no_match", "vague"}
     assert all(i["request"].strip() for i in items)
+
+
+@pytest.mark.parametrize("flag,provider,expected", [
+    (True, None, True), (False, "demo", True), (True, "anthropic", True),
+    (False, None, False), (False, "openai_compat", False), (False, "anthropic", False),
+])
+def test_demo_scores_are_never_reported_as_quality_scores(flag, provider, expected):
+    from consultai.evaluation import use_demo
+    assert use_demo(flag, provider) is expected

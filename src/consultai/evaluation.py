@@ -23,13 +23,18 @@ from typing import Callable
 from consultai import agents, tools
 from consultai.citations import LESSON_WORDS, body_lines_citing, cited_ids
 from consultai.llm import LLM
+from consultai.paths import ROOT
 
-ROOT = Path(__file__).resolve().parents[2]
 REQUESTS_FILE = ROOT / "eval" / "requests.json"
 RESULTS_DIR = ROOT / "eval" / "results"
 
 NOTES_HEADING = "## Reviewer notes (unresolved)"
 RATE_CARD = "rc-2025"
+
+
+def use_demo(demo_flag: bool, provider: str | None) -> bool:
+    """True when the run uses the stand-in model, whose scores say nothing about quality."""
+    return demo_flag or provider == "demo"
 
 
 def load_requests(path: Path = REQUESTS_FILE) -> list[dict]:
@@ -172,7 +177,8 @@ def main(argv: list[str] | None = None) -> int:
     if not requests:
         print("No matching request ids.", file=sys.stderr)
         return 2
-    if args.demo:
+    demo = use_demo(args.demo, os.getenv("CONSULTAI_PROVIDER"))
+    if demo:
         from consultai.demo_llm import DemoLLM
         label, make_llm = "demo-standin", lambda item: DemoLLM()
         print("DEMO MODE: the stand-in returns fixed text. Draft scores below are NOT quality scores.\n")
@@ -192,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     print(format_table(runs))
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = RESULTS_DIR / f"{label.replace('/', '_').replace(':', '_')}.json"
-    out.write_text(json.dumps({"model": label, "meaningful_quality_scores": not args.demo,
+    out.write_text(json.dumps({"model": label, "meaningful_quality_scores": not demo,
                                "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                "summary": {k: summarise(v) for k, v in runs.items()}, "runs": runs}, indent=1))
     print(f"\nSaved {out.relative_to(ROOT)}")

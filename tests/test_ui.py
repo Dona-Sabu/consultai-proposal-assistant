@@ -38,3 +38,21 @@ def test_button_disabled_for_empty_request():
     at = AppTest.from_file(APP, default_timeout=60).run()
     at.text_area[0].set_value("").run()
     assert at.button[0].disabled
+
+
+def _toggle_value(monkeypatch, provider):
+    if provider is None:
+        monkeypatch.delenv("CONSULTAI_PROVIDER", raising=False)
+    else:
+        monkeypatch.setenv("CONSULTAI_PROVIDER", provider)
+    return AppTest.from_file(APP, default_timeout=60).run().toggle[0].value
+
+
+def test_demo_mode_is_on_when_nothing_is_configured(monkeypatch):
+    assert _toggle_value(monkeypatch, None) is True
+
+
+def test_demo_mode_follows_the_provider_setting(monkeypatch):
+    assert _toggle_value(monkeypatch, "demo") is True
+    assert _toggle_value(monkeypatch, "openai_compat") is False
+    assert _toggle_value(monkeypatch, "anthropic") is False

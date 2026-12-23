@@ -3,6 +3,7 @@
 Pick the backend in .env with CONSULTAI_PROVIDER:
   openai_compat  any server that speaks the OpenAI chat format (Ollama, vLLM, ...)
   anthropic      the Claude API
+  demo           fixed sample text from a stand-in model (no model needed; not real output)
 """
 from __future__ import annotations
 
@@ -70,6 +71,10 @@ def get_llm() -> LLM:
     if provider == "openai_compat":
         return OpenAICompatLLM(os.getenv("CONSULTAI_BASE_URL", "http://localhost:11434/v1"), model,
                                os.getenv("CONSULTAI_API_KEY", "not-needed"))
+    if provider == "demo":
+        from consultai.demo_llm import DemoLLM
+
+        return DemoLLM()
     raise RuntimeError(f"Unknown CONSULTAI_PROVIDER: {provider}")
 
 

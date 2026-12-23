@@ -168,3 +168,21 @@ async def test_misconfigured_provider_gives_503_from_the_api_guard(clean_env, mo
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.post("/draft", json={"request": "Move our bank reports to the cloud please"})
     assert resp.status_code == 503 and fragment in resp.json()["detail"]
+
+
+# ------------------------------------------------------------------ demo provider
+def test_demo_provider_returns_the_stand_in_model(clean_env, monkeypatch):
+    from consultai.demo_llm import DemoLLM
+    monkeypatch.setenv("CONSULTAI_PROVIDER", "demo")
+    assert isinstance(get_llm(), DemoLLM)
+
+
+async def test_api_serves_a_labelled_demo_draft_when_the_provider_is_demo(clean_env, monkeypatch, tmp_path):
+    from consultai import tools
+    monkeypatch.setattr(tools, "DRAFTS_DIR", tmp_path)
+    monkeypatch.setenv("CONSULTAI_PROVIDER", "demo")
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post("/draft", json={"request": "Move our bank's monthly regulatory reports to the cloud."})
+    body = resp.json()
+    assert resp.status_code == 200 and body["status"] == "approved"
+    assert "DEMO MODE" in body["draft"] and body["sources"][0]["doc_id"] == "cs-001"

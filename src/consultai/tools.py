@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
-from pathlib import Path
 
 from consultai.ingest import DATA_DIR, parse_document
+from consultai.paths import ROOT
 from consultai.search import search
 
-DRAFTS_DIR = Path(__file__).resolve().parents[2] / "drafts"
+DRAFTS_DIR = ROOT / "drafts"
 RATE_CARD_FILE = DATA_DIR / "ratecard-2025.md"
 MIN_SCORE = 0.30  # below this a match is too weak to trust
 

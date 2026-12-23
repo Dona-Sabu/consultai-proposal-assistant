@@ -6,8 +6,9 @@ from pathlib import Path
 import chromadb
 
 from consultai import ingest
+from consultai.paths import ROOT
 
-DB_DIR = Path(__file__).resolve().parents[2] / ".chroma"
+DB_DIR = ROOT / ".chroma"
 COLLECTION = "case_studies"
 
 

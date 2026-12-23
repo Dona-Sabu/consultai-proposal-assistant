@@ -57,8 +57,18 @@ pip install -e .
 cp .env.example .env        # only needed when you use a real model
 ```
 
+### Docker
+
 ```bash
-streamlit run ui/app.py                 # the screen (starts in demo mode)
+docker compose up --build
+```
+
+The API is served at `http://localhost:8000` (interactive docs at `/docs`) and the interface at `http://localhost:8501`. The image includes the search index and the embedding model, so it does not need internet access at run time. It runs as an unprivileged user and starts in demo mode.
+
+### Local
+
+```bash
+streamlit run ui/app.py                 # the interface (starts in demo mode)
 uvicorn consultai.api:app --reload      # the REST API: POST /draft, GET /health
 python -m consultai.mcp_server          # the MCP server on its own (stdio)
 pytest                                  # all tests
@@ -66,7 +76,7 @@ pytest                                  # all tests
 
 ### Demo mode
 
-The screen starts in **demo mode**, which uses a stand-in instead of a real model. It returns fixed sample text, labelled "DEMO MODE", to demonstrate the interface, the pipeline steps and the Reviewer. Its output is not a real proposal. To use a real model, set `CONSULTAI_PROVIDER`, `CONSULTAI_MODEL` and the related settings in `.env`, then turn demo mode off in the sidebar.
+The interface and the API start in **demo mode** (`CONSULTAI_PROVIDER=demo`, the default), which uses a stand-in instead of a real model. It returns fixed sample text, labelled "DEMO MODE", to demonstrate the interface, the pipeline steps and the Reviewer. Its output is not a real proposal. To use a real model, copy `.env.example` to `.env` and set `CONSULTAI_PROVIDER` (`openai_compat` or `anthropic`), `CONSULTAI_MODEL` and the related variables. The interface then starts with demo mode off.
 
 ## Tests and evaluation
 
@@ -84,11 +94,11 @@ The screen starts in **demo mode**, which uses a stand-in instead of a real mode
 
 ## Limitations and planned work
 
-- A Dockerfile and compose file.
 - A real-model evaluation run (see above).
 - Queue and background worker, a database for draft history, login and roles, tracing and cost tracking.
 - The model does not choose tools itself. The Research step always runs the same searches. A mode where the Writer asks for extra searches is a possible next step.
 - The rate card is dated 2025 and is not checked for expiry.
+- The container is tested in demo mode only.
 
 ## Project layout
 

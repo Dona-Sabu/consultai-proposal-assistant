@@ -23,8 +23,8 @@ STEPS = {"analyst": "Analyst: reading the request", "research": "Research: searc
          "writer": "Writer: drafting the proposal", "reviewer": "Reviewer: checking the draft", "finish": "Saving the draft"}
 
 with st.sidebar:
-    demo = st.toggle("Demo mode (no model needed)", value=not os.getenv("CONSULTAI_MODEL_READY"),
-                     help="Uses fixed sample text instead of a model, to demonstrate the interface. Turn off to use the model configured in .env.")
+    demo = st.toggle("Demo mode (no model needed)", value=os.getenv("CONSULTAI_PROVIDER", "demo") == "demo",
+                     help="Uses fixed sample text instead of a model, to demonstrate the interface. Turn off to use the model set by CONSULTAI_PROVIDER in .env.")
     st.write("Model:", "demo stand-in" if demo else os.getenv("CONSULTAI_MODEL", "qwen2.5:14b"))
     pick = st.selectbox("Try an example", ["(type your own)"] + list(EXAMPLES))
 

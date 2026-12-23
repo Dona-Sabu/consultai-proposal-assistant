@@ -46,10 +46,17 @@ class State(TypedDict, total=False):
     saved_file: str
 
 
+class ToolError(RuntimeError):
+    """An MCP tool failed. This is a server-side fault, not a problem with the model's reply."""
+
+
 async def call_tool(name: str, args: dict) -> dict:
     """Call one of our MCP tools (the server runs in-process, same protocol as stdio)."""
     async with Client(mcp_server) as client:
         result = await client.call_tool(name, args)
+    if getattr(result, "is_error", False):
+        detail = result.content[0].text if result.content else "no details"
+        raise ToolError(f"MCP tool '{name}' failed: {detail}")
     if getattr(result, "structured_content", None):
         return result.structured_content
     return json.loads(result.content[0].text)

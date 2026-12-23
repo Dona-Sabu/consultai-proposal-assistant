@@ -5,7 +5,9 @@ import hashlib
 import re
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "case_studies"
+from consultai.paths import ROOT
+
+DATA_DIR = ROOT / "data" / "case_studies"
 MAX_CHARS = 900  # a piece is at most about this long
 
 

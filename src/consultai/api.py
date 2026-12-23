@@ -9,7 +9,7 @@ import time
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from consultai.agents import run
+from consultai.agents import ToolError, run
 from consultai.llm import LLM, PROVIDER_ERRORS, get_llm
 
 app = FastAPI(title="ConsultAI proposal assistant", version="0.1.0")
@@ -56,6 +56,8 @@ async def draft(body: DraftRequest, llm: LLM = Depends(model)) -> DraftResponse:
         state = await run(body.request, llm)
     except PROVIDER_ERRORS as err:
         raise HTTPException(status_code=502, detail=f"Could not reach the model: {err!r}") from err
+    except ToolError as err:  # a tool failed (for example the drafts folder is not writable)
+        raise HTTPException(status_code=500, detail=str(err)) from err
     except ValueError as err:  # the model's reply could not be read
         raise HTTPException(status_code=502, detail=f"Model gave an unreadable reply: {err}") from err
     seconds = round(time.perf_counter() - started, 2)
